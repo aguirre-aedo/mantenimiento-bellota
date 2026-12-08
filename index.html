@@ -1,0 +1,4424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mantenimiento Bellota</title>
+
+    <!-- Configuración para Celular e Icono -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#e30613">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%23e30613'/><polygon points='256,40 450,390 62,390' fill='white'/><path d='M256,130 C230,130 195,185 195,245 C195,285 220,315 256,315 C292,315 317,285 317,245 C317,185 282,130 256,130 Z' fill='%23e30613'/><path d='M215,250 C215,295 297,295 297,250 Z' fill='%23e30613'/></svg>">
+
+    <!-- Librerías para QR y Cámara -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+
+    <style>
+        :root {
+            --bellota-red: #e30613;
+            --bellota-dark: #b8040f;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --header-blue: #00a2e8;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-viewport {
+            width: 100%;
+            max-width: 680px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* Cabecera Única */
+        .header {
+            background-color: var(--bellota-red);
+            color: white;
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(227, 6, 19, 0.25);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .bellota-logo-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bellota-logo-svg {
+            width: 38px;
+            height: 38px;
+        }
+
+        .bellota-brand-text {
+            font-size: 26px;
+            font-weight: 900;
+            font-style: italic;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: white;
+            line-height: 1;
+        }
+
+        .header-subtitle {
+            margin: 0;
+            font-size: 12px;
+            opacity: 0.95;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .cloud-status-pill {
+            background-color: rgba(0, 0, 0, 0.22);
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .card h2 {
+            margin-top: 0;
+            font-size: 15px;
+            color: var(--bellota-red);
+            border-bottom: 2px solid var(--bg);
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Banner migración local -> nube */
+        .migration-banner {
+            background-color: #eff6ff;
+            border: 1px solid #93c5fd;
+            border-left: 5px solid #2563eb;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 14px;
+            font-size: 12px;
+            color: #1e3a8a;
+        }
+
+        /* Indicadores KPI */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .kpi-card {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .kpi-num {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--bellota-red);
+        }
+
+        .kpi-lbl {
+            font-size: 11px;
+            color: #64748b;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        /* Menú Grid Unificado (Botones Tipo Tarjeta) */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .menu-card {
+            position: relative;
+            background-color: #fff;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 18px 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .menu-card:hover, .menu-card:active {
+            border-color: var(--bellota-red);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(227, 6, 19, 0.15);
+        }
+
+        .menu-icon-wrapper {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .menu-icon {
+            font-size: 32px;
+            line-height: 1;
+        }
+
+        /* Globo de alerta directamente sobre el ícono */
+        .icon-alert-badge {
+            position: absolute;
+            top: -6px;
+            right: -13px;
+            background-color: var(--bellota-red);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 900;
+            min-width: 21px;
+            height: 21px;
+            padding: 0 5px;
+            border-radius: 999px;
+            border: 2px solid #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(227, 6, 19, 0.45);
+            animation: pulseBadge 2s infinite;
+        }
+
+        @keyframes pulseBadge {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .menu-title {
+            font-weight: bold;
+            font-size: 14px;
+            color: var(--text);
+        }
+
+        .menu-desc {
+            font-size: 11px;
+            color: #64748b;
+            line-height: 1.3;
+        }
+
+        /* Badge de Notificación / Recordatorio */
+        .notif-pill {
+            background-color: var(--bellota-red);
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 2px 5px rgba(227, 6, 19, 0.3);
+        }
+
+        /* Tarjetas de Recordatorios Próximos */
+        .reminder-card-box {
+            border-left: 5px solid var(--warning);
+            background-color: #fffbeb;
+        }
+
+        .reminder-item {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .reminder-item.urgent {
+            border-left: 4px solid var(--bellota-red);
+            background-color: #fef2f2;
+        }
+
+        .reminder-item.upcoming {
+            border-left: 4px solid var(--warning);
+        }
+
+        .reminder-item.normal-task {
+            border-left: 4px solid var(--header-blue);
+        }
+
+        .reminder-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .reminder-tag {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
+        .tag-urgent {
+            background-color: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .tag-upcoming {
+            background-color: #fef3c7;
+            color: #b45309;
+        }
+
+        .tag-normal {
+            background-color: #e0f2fe;
+            color: #0369a1;
+        }
+
+        .reminder-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 4px;
+        }
+
+        .btn-mini {
+            padding: 6px 10px;
+            font-size: 11px;
+            border-radius: 6px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            flex: 1;
+        }
+
+        /* Formulario y Listas */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: #475569;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 9px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            background-color: #fff;
+            font-family: inherit;
+        }
+
+        input[readonly] {
+            background-color: #f1f5f9;
+            color: var(--bellota-red);
+            font-weight: bold;
+            border-color: #cbd5e1;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-bellota { background-color: var(--bellota-red); color: white; }
+        .btn-bellota:hover { background-color: var(--bellota-dark); }
+        .btn-secondary { background-color: #475569; color: white; }
+        .btn-success { background-color: var(--success); color: white; }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn-outline { background-color: transparent; border: 1px solid var(--bellota-red); color: var(--bellota-red); }
+        .btn-excel { background-color: #107c41; color: white; }
+        .btn-excel:hover { background-color: #0b5c30; }
+
+        /* Chips de Técnicos */
+        .tech-chips-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .tech-chip {
+            background-color: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            padding: 5px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text);
+        }
+
+        .tech-chip button {
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            font-size: 10px;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .motor-card {
+            display: flex;
+            gap: 12px;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            background-color: #fff;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .motor-card.baja {
+            background-color: #fef2f2;
+            border-color: #fecaca;
+            opacity: 0.85;
+        }
+
+        .motor-img-thumb {
+            width: 65px;
+            height: 65px;
+            border-radius: 8px;
+            object-fit: cover;
+            background-color: #e2e8f0;
+            border: 1px solid var(--border);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .badge-activo { background-color: #dcfce7; color: #15803d; }
+        .badge-baja { background-color: #fee2e2; color: #b91c1c; }
+
+        /* Estilos Bitácora Agrupada por Fecha */
+        .bitacora-date-group {
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 14px;
+            background-color: #ffffff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+
+        .bitacora-date-header {
+            background-color: #0f172a;
+            color: #ffffff;
+            padding: 9px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .bitacora-date-header.today-header {
+            background-color: var(--bellota-red);
+        }
+
+        .bitacora-date-count {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: 700;
+        }
+
+        .bitacora-entry {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .bitacora-entry:last-child {
+            border-bottom: none;
+        }
+
+        .bitacora-entry:nth-child(even) {
+            background-color: #f8fafc;
+        }
+
+        .bitacora-entry-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .turno-badge {
+            font-size: 11px;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+
+        .turno-1 { background-color: #dbeafe; color: #1d4ed8; }
+        .turno-2 { background-color: #fef3c7; color: #b45309; }
+        .turno-3 { background-color: #e0e7ff; color: #4338ca; }
+        .turno-4 { background-color: #dcfce7; color: #15803d; }
+
+        .bitacora-report-body {
+            background-color: #f1f5f9;
+            border-left: 3px solid var(--header-blue);
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #1e293b;
+            white-space: pre-line;
+            line-height: 1.45;
+        }
+
+        /* Estilo Tabla Mantenimiento Preventivo & Mantenimiento Largo */
+        .preventive-table-container {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid #000;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+
+        .preventive-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .preventive-table th {
+            background-color: var(--header-blue);
+            color: #000000;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 10px 8px;
+            border: 1px solid #000000;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        .preventive-table td {
+            padding: 8px;
+            border: 1px solid #cbd5e1;
+            text-align: left;
+        }
+
+        .preventive-table tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+
+        /* Fila de Agrupación por Línea en Mantenimiento Largo */
+        .preventive-table tr.line-group-header td {
+            background-color: #e2e8f0;
+            color: #0f172a;
+            font-weight: 800;
+            font-size: 12px;
+            text-transform: uppercase;
+            padding: 7px 10px;
+            border-top: 2px solid #0f172a;
+            border-bottom: 1px solid #94a3b8;
+            letter-spacing: 0.4px;
+        }
+
+        /* Estilos Diagrama de Gantt */
+        .gantt-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid #0f172a;
+            border-radius: 6px;
+            margin-top: 10px;
+            background: #fff;
+        }
+
+        .gantt-table {
+            border-collapse: collapse;
+            font-size: 11px;
+            width: max-content;
+            min-width: 100%;
+        }
+
+        .gantt-table th {
+            background-color: var(--header-blue);
+            color: #000000;
+            font-weight: 800;
+            border: 1px solid #0f172a;
+            padding: 7px 5px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .gantt-table th.current-week-th {
+            background-color: #facc15 !important;
+            color: #000000;
+        }
+
+        .gantt-table td {
+            border: 1px solid #cbd5e1;
+            padding: 6px 6px;
+            white-space: nowrap;
+        }
+
+        .gantt-table td.current-week-td {
+            background-color: #fef9c3;
+        }
+
+        .gantt-sticky-col {
+            position: sticky;
+            left: 0;
+            background-color: #ffffff;
+            z-index: 2;
+            border-right: 2px solid #0f172a !important;
+        }
+
+        .gantt-table tr:nth-child(even) .gantt-sticky-col {
+            background-color: #f8fafc;
+        }
+
+        .gantt-table th.gantt-sticky-col {
+            background-color: var(--header-blue);
+            z-index: 3;
+        }
+
+        .gantt-week-col {
+            min-width: 28px;
+            width: 28px;
+            text-align: center !important;
+            padding: 4px 2px !important;
+        }
+
+        .gantt-bar-active {
+            background-color: var(--bellota-red);
+            color: white;
+            font-weight: bold;
+            border-radius: 3px;
+            display: block;
+            height: 16px;
+            line-height: 16px;
+            font-size: 10px;
+            text-align: center;
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.15);
+        }
+
+        .gantt-bar-done {
+            background-color: var(--success);
+            color: white;
+            font-weight: bold;
+            border-radius: 3px;
+            display: block;
+            height: 16px;
+            line-height: 16px;
+            font-size: 10px;
+            text-align: center;
+        }
+
+        .gantt-legend {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 11px;
+            color: #475569;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+
+        .legend-box {
+            width: 14px;
+            height: 14px;
+            background-color: var(--bellota-red);
+            border-radius: 3px;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 4px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 12px;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 14px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        #qr-code-container {
+            display: flex;
+            justify-content: center;
+            margin: 10px 0;
+        }
+
+        .nav-back-btn {
+            background-color: #cbd5e1;
+            color: #1e293b;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        details summary {
+            font-weight: bold;
+            cursor: pointer;
+            color: var(--bellota-red);
+            padding: 4px 0;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-viewport">
+    <!-- ENCABEZADO ÚNICO -->
+    <div class="header">
+        <div class="bellota-logo-container">
+            <svg class="bellota-logo-svg" viewBox="0 0 512 512">
+                <polygon points="256,40 450,390 62,390" fill="white"/>
+                <path d="M256,130 C230,130 195,185 195,245 C195,285 220,315 256,315 C292,315 317,285 317,245 C317,185 282,130 256,130 Z" fill="#e30613"/>
+                <path d="M215,250 C215,295 297,295 297,250 Z" fill="#e30613"/>
+            </svg>
+            <span class="bellota-brand-text">BELLOTA</span>
+        </div>
+        <div class="header-subtitle">
+            <span>Gestión de Mantenimiento • <span id="header-week-indicator">Semana S1</span></span>
+            <span class="cloud-status-pill" id="cloud-status-badge">🟡 Conectando nube...</span>
+        </div>
+    </div>
+
+    <!-- PANTALLA PRINCIPAL: DASHBOARD -->
+    <div id="screen-dashboard">
+        <!-- BANNER OPCIONAL SI HAY DATOS LOCALES POR SUBIR A LA NUBE -->
+        <div class="migration-banner" id="local-migration-banner" style="display: none;">
+            <strong>☁️ Se detectaron datos guardados localmente en este dispositivo</strong>
+            <p style="margin: 4px 0 8px 0;">¿Deseas subirlos a la nube de Firebase para que estén disponibles en todos los celulares y computadores?</p>
+            <div style="display: flex; gap: 8px;">
+                <button type="button" class="btn btn-success" style="padding: 7px; font-size: 12px;" onclick="migrateLocalDataToCloud()">⬆️ Subir Datos Locales a la Nube</button>
+                <button type="button" class="btn btn-secondary" style="width: auto; padding: 7px 12px; font-size: 12px;" onclick="dismissMigrationBanner()">Ocultar</button>
+            </div>
+        </div>
+
+        <!-- ALERTA DE RECORDATORIOS FIJOS PRÓXIMOS EN INICIO -->
+        <div class="card reminder-card-box" id="dashboard-reminders-card" style="display: none; margin-bottom: 14px;">
+            <h2>
+                <span>🔔 Mantenimientos Fijos Próximos</span>
+                <span class="notif-pill" id="dash-reminder-count">0</span>
+            </h2>
+            <div id="dashboard-reminders-list"></div>
+            <button type="button" class="btn btn-bellota" style="margin-top: 6px; padding: 8px; font-size: 12px;" onclick="goToFixedReminders()">
+                🔁 Gestionar en Programados Fijos
+            </button>
+        </div>
+
+        <!-- Indicadores KPI -->
+        <div class="card" style="margin-bottom: 14px;">
+            <h2>📊 Indicadores Generales</h2>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-num" id="kpi-total">0</div>
+                    <div class="kpi-lbl">Total Motores</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-num" id="kpi-activos" style="color:var(--success);">0</div>
+                    <div class="kpi-lbl">Motores Activos</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-num" id="kpi-reparaciones" style="color:var(--warning);">0</div>
+                    <div class="kpi-lbl">Reparaciones Total</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-num" id="kpi-baja" style="color:var(--danger);">0</div>
+                    <div class="kpi-lbl">Dados de Baja</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menú Principal -->
+        <div class="card">
+            <h2>🛠️ Módulos de Mantenimiento</h2>
+            <div class="menu-grid">
+                <div class="menu-card" onclick="showScreen('screen-motores')">
+                    <div class="menu-icon-wrapper">
+                        <span class="menu-icon">⚙️</span>
+                    </div>
+                    <div class="menu-title">Motores</div>
+                    <div class="menu-desc">Hoja de vida, datos de placa y reparaciones</div>
+                </div>
+
+                <div class="menu-card" onclick="openScanner()">
+                    <div class="menu-icon-wrapper">
+                        <span class="menu-icon">📷</span>
+                    </div>
+                    <div class="menu-title">Escanear QR</div>
+                    <div class="menu-desc">Escaneo directo con cámara de celular</div>
+                </div>
+
+                <div class="menu-card" onclick="showScreen('screen-preventivo')">
+                    <div class="menu-icon-wrapper">
+                        <span class="menu-icon">📅</span>
+                    </div>
+                    <div class="menu-title">Preventivo</div>
+                    <div class="menu-desc">Mantenimiento semanal y programados fijos</div>
+                    <span class="notif-pill" id="menu-prev-badge" style="display: none; margin-top: 2px;">🔔 0 próximos</span>
+                </div>
+
+                <div class="menu-card" onclick="alert('Módulo de Repuestos y Stock: Próximamente disponible.')">
+                    <div class="menu-icon-wrapper">
+                        <span class="menu-icon">📦</span>
+                    </div>
+                    <div class="menu-title">Repuestos</div>
+                    <div class="menu-desc">Inventario de repuestos y rodamientos</div>
+                </div>
+
+                <!-- RECORDATORIO DE ACTIVIDADES DIARIAS (SOLO ALERTA SOBRE EL ÍCONO) -->
+                <div class="menu-card" onclick="showScreen('screen-diario')">
+                    <div class="menu-icon-wrapper">
+                        <span class="menu-icon">📝</span>
+                        <span class="icon-alert-badge" id="daily-icon-badge" style="display: none;">0</span>
+                    </div>
+                    <div class="menu-title">Actividades Diarias</div>
+                    <div class="menu-desc">Recordatorio de pendientes del día a día y vencimientos</div>
+                </div>
+
+                <!-- MÓDULO: MANTENIMIENTO LARGO (FIN DE AÑO / PARADAS) -->
+                <div class="menu-card" onclick="showScreen('screen-mant-largo')">
+                    <div class="menu-icon-wrapper">
+                        <span class="menu-icon">🏭</span>
+                    </div>
+                    <div class="menu-title">Mantenimiento Largo</div>
+                    <div class="menu-desc">Parada de planta, fin de año y repuestos requeridos</div>
+                </div>
+
+                <!-- MÓDULO: BITÁCORA DE TURNO -->
+                <div class="menu-card" style="grid-column: span 2;" onclick="showScreen('screen-bitacora')">
+                    <div class="menu-icon-wrapper">
+                        <span class="menu-icon">📓</span>
+                    </div>
+                    <div class="menu-title">Bitácora de Turno</div>
+                    <div class="menu-desc">Reporte diario por turnos (1, 2, 3, 4) organizado por fechas</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA BITÁCORA DE TURNO -->
+    <div id="screen-bitacora" style="display: none;">
+        <button class="nav-back-btn" onclick="showScreen('screen-dashboard')">⬅️ Volver al Menú Principal</button>
+
+        <!-- FORMULARIO SUBIR REPORTE DE TURNO -->
+        <div class="card" style="margin-bottom: 12px;">
+            <h2>📓 Nuevo Reporte de Turno</h2>
+            <form id="bitacora-form" onsubmit="addBitacoraReport(event)">
+                <div class="form-grid">
+                    <div>
+                        <label>Fecha (Automática):</label>
+                        <input type="text" id="bitacora-fecha-auto" readonly>
+                    </div>
+                    <div>
+                        <label>Turno (*):</label>
+                        <select id="bitacora-turno" required>
+                            <option value="1">Turno 1</option>
+                            <option value="2">Turno 2</option>
+                            <option value="3">Turno 3</option>
+                            <option value="4">Turno 4</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Nombre de quien reporta (*):</label>
+                        <input type="text" id="bitacora-reporta" list="bitacora-reporters-datalist" placeholder="Ej: Juan Pérez" required>
+                        <datalist id="bitacora-reporters-datalist"></datalist>
+                    </div>
+                    <div>
+                        <label>Línea (*):</label>
+                        <input type="text" id="bitacora-linea" list="bitacora-lineas-datalist" placeholder="Ej: Limas / Machetes / Empaque" required>
+                        <datalist id="bitacora-lineas-datalist"></datalist>
+                    </div>
+
+                    <div style="grid-column: span 2;">
+                        <label>Reporte de Turno (*):</label>
+                        <textarea id="bitacora-reporte" rows="4" placeholder="Describe las novedades, fallas atendidas, intervenciones realizadas o pendientes del turno..." required></textarea>
+                    </div>
+                </div>
+
+                <br>
+                <button type="submit" class="btn btn-bellota" id="btn-submit-bitacora">💾 Subir Reporte de Turno</button>
+            </form>
+        </div>
+
+        <!-- HISTORIAL DE BITÁCORA ADJUNTADO POR FECHAS -->
+        <div class="card">
+            <h2>
+                <span>🗂️ Reportes de Bitácora por Fecha</span>
+                <span style="font-size: 11px; color: #64748b; font-weight: 600;" id="bitacora-total-count">0 reportes</span>
+            </h2>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+                <button type="button" class="btn btn-excel" onclick="exportBitacoraExcel()">📊 Exportar Excel</button>
+                <button type="button" class="btn btn-secondary" onclick="printBitacora()">🖨️ Imprimir Bitácora</button>
+            </div>
+
+            <div class="form-grid" style="margin-bottom: 8px;">
+                <div>
+                    <label>Filtrar por Fecha:</label>
+                    <input type="date" id="bitacora-filter-date" onchange="renderBitacoraList()">
+                </div>
+                <div>
+                    <label>Filtrar por Turno:</label>
+                    <select id="bitacora-filter-turno" onchange="renderBitacoraList()">
+                        <option value="">Todos los turnos</option>
+                        <option value="1">Turno 1</option>
+                        <option value="2">Turno 2</option>
+                        <option value="3">Turno 3</option>
+                        <option value="4">Turno 4</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 6px; margin-bottom: 12px;">
+                <input type="text" id="bitacora-search-input" placeholder="🔍 Buscar por línea, persona o palabra clave..." onkeyup="renderBitacoraList()">
+                <button type="button" class="btn btn-secondary" style="width: auto; padding: 0 12px; font-size: 12px;" onclick="clearBitacoraFilters()">Limpiar</button>
+            </div>
+
+            <div id="bitacora-grouped-list"></div>
+        </div>
+    </div>
+
+    <!-- PANTALLA MANTENIMIENTO LARGO (FIN DE AÑO / PARADA DE PLANTA) -->
+    <div id="screen-mant-largo" style="display: none;">
+        <button class="nav-back-btn" onclick="showScreen('screen-dashboard')">⬅️ Volver al Menú Principal</button>
+
+        <!-- FORMULARIO PROGRAMAR ACTIVIDAD DE MANTENIMIENTO LARGO -->
+        <div class="card" style="margin-bottom: 12px;">
+            <h2>🏭 Programar Actividad - Mantenimiento Largo</h2>
+            <form id="long-maintenance-form" onsubmit="addLongMaintenanceActivity(event)">
+                <div class="form-grid">
+                    <div>
+                        <label>Línea (*):</label>
+                        <input type="text" id="long-linea" list="long-lineas-datalist" placeholder="Ej: Limas / Machetes" required>
+                        <datalist id="long-lineas-datalist"></datalist>
+                    </div>
+                    <div>
+                        <label>Máquina (*):</label>
+                        <input type="text" id="long-maquina" placeholder="Ej: Horno / Troqueladora" required>
+                    </div>
+
+                    <div style="grid-column: span 2;">
+                        <label>Actividad (*):</label>
+                        <input type="text" id="long-actividad" placeholder="Ej: Cambio de rodamientos principales y alineación general" required>
+                    </div>
+
+                    <div style="grid-column: span 2;">
+                        <label>Repuesto Requerido (Opcional):</label>
+                        <input type="text" id="long-repuesto" placeholder="Ej: Rodamiento 6308, retenedor, correa B-45 (dejar vacío si no requiere)">
+                    </div>
+                </div>
+
+                <br>
+                <button type="submit" class="btn btn-bellota">➕ Programar Actividad</button>
+            </form>
+
+            <!-- PEGAR VARIAS ACTIVIDADES DESDE EXCEL -->
+            <hr style="border: 0; border-top: 1px solid var(--border); margin: 14px 0;">
+            <details>
+                <summary>📋 Pegar varias actividades desde Excel (Carga Masiva)</summary>
+                <div style="margin-top: 10px;">
+                    <p style="font-size: 12px; color: #475569; margin: 0 0 8px 0; line-height: 1.4;">
+                        Selecciona las filas en Excel con el orden de columnas:<br>
+                        <strong>LINEA | MAQUINA | ACTIVIDAD | REPUESTO REQUERIDO (Opcional)</strong><br>
+                        Cópialas (<code>Ctrl+C</code>), pégalas aquí (<code>Ctrl+V</code>) y se ordenarán automáticamente por línea:
+                    </p>
+                    <textarea id="long-bulk-input" rows="5" placeholder="Pega aquí las filas copiadas desde Excel...&#10;Ejemplo:&#10;Limas	Picadora 1	Cambio de cuchillas y ajuste	Juego de cuchillas&#10;Machetes	Horno Temple	Limpieza general de quemadores	&#10;Limas	Laminadora	Cambio de rodamientos	Rodamiento 6309"></textarea>
+                    <div style="display: flex; gap: 8px; margin-top: 8px;">
+                        <button type="button" class="btn btn-success" onclick="addBulkLongMaintenance()">📥 Cargar Actividades Pegadas</button>
+                        <button type="button" class="btn btn-secondary" style="width: auto; padding: 0 14px;" onclick="document.getElementById('long-bulk-input').value = ''">Limpiar</button>
+                    </div>
+                </div>
+            </details>
+        </div>
+
+        <!-- TABLA DE ACTIVIDADES AGRUPADAS POR LÍNEA -->
+        <div class="card">
+            <h2>
+                <span>📋 Programación Mantenimiento Largo</span>
+                <span style="font-size: 11px; color: #64748b; font-weight: 600;" id="long-total-count-lbl">0 actividades</span>
+            </h2>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+                <button class="btn btn-excel" onclick="exportLongMaintenanceExcel()">📊 Exportar Excel</button>
+                <button class="btn btn-secondary" onclick="printLongMaintenanceSchedule()">🖨️ Imprimir Hoja</button>
+            </div>
+
+            <input type="text" id="long-search-input" placeholder="🔍 Filtrar por Línea, Máquina, Actividad o Repuesto..." onkeyup="renderLongMaintenanceTable()" style="margin-bottom: 8px;">
+
+            <div class="preventive-table-container">
+                <table class="preventive-table" id="long-maintenance-table">
+                    <thead>
+                        <tr>
+                            <th>LINEA</th>
+                            <th>MAQUINA</th>
+                            <th>ACTIVIDAD</th>
+                            <th>REPUESTO REQUERIDO</th>
+                            <th style="width: 62px;">ACCIONES</th>
+                        </tr>
+                    </thead>
+                    <tbody id="long-maintenance-table-body"></tbody>
+                </table>
+            </div>
+
+            <br>
+            <button class="btn btn-danger" onclick="archiveCurrentLongMaintenance()">🔒 Cerrar y Archivar Mantenimiento Largo</button>
+        </div>
+
+        <!-- HISTORIAL DE MANTENIMIENTOS LARGOS ARCHIVADOS -->
+        <div class="card" style="margin-top: 14px;">
+            <h2>📁 Historial de Paradas y Mantenimientos Largos</h2>
+            <details>
+                <summary>📜 Ver mantenimientos largos archivados (<span id="long-archived-count-badge">0</span>)</summary>
+                <div id="long-archived-container" style="margin-top: 10px;"></div>
+            </details>
+        </div>
+    </div>
+
+    <!-- PANTALLA RECORDATORIO DE ACTIVIDADES DIARIAS -->
+    <div id="screen-diario" style="display: none;">
+        <button class="nav-back-btn" onclick="showScreen('screen-dashboard')">⬅️ Volver al Menú Principal</button>
+
+        <!-- 1. AL COMIENZO: ACTIVIDADES PENDIENTES Y POR VENCERSE -->
+        <div class="card reminder-card-box" style="margin-bottom: 12px;">
+            <h2>
+                <span>⏰ Actividades Pendientes y Por Vencerse</span>
+                <span class="notif-pill" id="daily-pending-count-pill">0 pendientes</span>
+            </h2>
+            <div id="daily-pending-list"></div>
+        </div>
+
+        <!-- 2. FORMULARIO PARA AGREGAR ACTIVIDADES DIARIAS -->
+        <div class="card" style="margin-bottom: 12px;">
+            <h2>📝 Programar Actividad Diaria</h2>
+            <form id="daily-activity-form" onsubmit="addDailyTask(event)">
+                <div class="form-grid">
+                    <div>
+                        <label>Fecha Límite / Vencimiento (*):</label>
+                        <input type="date" id="daily-due-date" required>
+                    </div>
+                    <div>
+                        <label>Prioridad (*):</label>
+                        <select id="daily-priority" required>
+                            <option value="NORMAL">Normal</option>
+                            <option value="URGENTE">🔴 Alta / Urgente</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Línea / Área (Opcional):</label>
+                        <input type="text" id="daily-linea" placeholder="Ej: Línea Empaque 1">
+                    </div>
+                    <div>
+                        <label>Responsable (Opcional):</label>
+                        <select id="daily-responsable">
+                            <option value="">-- Sin asignar --</option>
+                        </select>
+                    </div>
+
+                    <div style="grid-column: span 2;">
+                        <label>Actividad Pendiente (*):</label>
+                        <input type="text" id="daily-actividad" placeholder="Ej: Revisar fuga de aire en válvula neumática" required>
+                    </div>
+                </div>
+
+                <br>
+                <button type="submit" class="btn btn-bellota">➕ Agregar Actividad Pendiente</button>
+            </form>
+        </div>
+
+        <!-- 3. HISTORIAL DESPLEGABLE DE ACTIVIDADES EJECUTADAS -->
+        <div class="card">
+            <h2>✅ Registro de Ejecutadas</h2>
+            <details>
+                <summary>📜 Ver actividades ya ejecutadas (<span id="daily-completed-count">0</span>)</summary>
+                <div id="daily-completed-list" style="margin-top: 10px;"></div>
+            </details>
+        </div>
+    </div>
+
+    <!-- PANTALLA SECUNDARIA: MÓDULO DE MOTORES -->
+    <div id="screen-motores" style="display: none;">
+        <button class="nav-back-btn" onclick="showScreen('screen-dashboard')">⬅️ Volver al Menú Principal</button>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
+            <button class="btn btn-bellota" onclick="toggleForm()">➕ Nuevo Motor</button>
+            <button class="btn btn-secondary" onclick="openScanner()">📷 Escanear QR</button>
+        </div>
+
+        <!-- Formulario Registrar Motor con TAG Automático -->
+        <div class="card" id="form-card" style="display: none; margin-bottom: 12px;">
+            <h2>📝 Registro de Hoja de Vida</h2>
+            <form id="motor-form" onsubmit="saveMotor(event)">
+                <div class="form-grid">
+                    <div>
+                        <label>Línea de Ubicación (*):</label>
+                        <input type="text" id="linea" placeholder="Ej: Empaque 2" required oninput="generateAutoTag()">
+                    </div>
+                    <div>
+                        <label>Máquina Asignada (*):</label>
+                        <input type="text" id="maquina" placeholder="Ej: Banda Transportadora" required oninput="generateAutoTag()">
+                    </div>
+
+                    <div class="full-width" style="grid-column: span 2;">
+                        <label>Código / TAG Generado Automáticamente (*):</label>
+                        <input type="text" id="tag" readonly placeholder="Se genera al escribir la línea y máquina">
+                    </div>
+
+                    <div>
+                        <label>Marca (*):</label>
+                        <input type="text" id="marca" placeholder="Ej: WEG, Siemens" required>
+                    </div>
+                    <div>
+                        <label>Potencia (HP / kW):</label>
+                        <input type="text" id="potencia" placeholder="Ej: 10 HP">
+                    </div>
+
+                    <div>
+                        <label>Velocidad (RPM):</label>
+                        <input type="number" id="rpm" placeholder="Ej: 1750">
+                    </div>
+                    <div>
+                        <label>Voltaje (V):</label>
+                        <input type="text" id="voltaje" placeholder="Ej: 220/440 V">
+                    </div>
+
+                    <div>
+                        <label>Corriente Nominal (A):</label>
+                        <input type="text" id="corriente" placeholder="Ej: 25.4 A">
+                    </div>
+                    <div>
+                        <label>Carcasa / Frame:</label>
+                        <input type="text" id="carcasa" placeholder="Ej: 215T">
+                    </div>
+
+                    <div class="full-width" style="grid-column: span 2;">
+                        <label>Foto Placa / Motor:</label>
+                        <input type="file" id="foto-input" accept="image/*" capture="environment">
+                    </div>
+                </div>
+
+                <br>
+                <div style="display: flex; gap: 8px;">
+                    <button type="submit" class="btn btn-success" id="btn-save-motor">💾 Guardar Motor</button>
+                    <button type="button" class="btn btn-secondary" onclick="toggleForm()">Cancelar</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Inventario de Motores -->
+        <div class="card">
+            <h2>📋 Inventario de Motores</h2>
+            <input type="text" id="search-input" placeholder="🔍 Buscar por TAG, Línea, Máquina o Marca..." onkeyup="renderMotors()" style="margin-bottom: 12px;">
+            
+            <div id="motors-list"></div>
+        </div>
+    </div>
+
+    <!-- PANTALLA TERCERA: MÓDULO PREVENTIVO -->
+    <div id="screen-preventivo" style="display: none;">
+
+        <!-- =========================================================
+             MENÚ PRINCIPAL DE PREVENTIVO (BOTONES TIPO TARJETA)
+        ========================================================== -->
+        <div id="prev-menu-view">
+            <button class="nav-back-btn" onclick="showScreen('screen-dashboard')">⬅️ Volver al Menú Principal</button>
+
+            <div class="card">
+                <h2>📅 Mantenimiento Preventivo</h2>
+                <div class="menu-grid">
+                    <div class="menu-card" onclick="openPreventiveSection('semanal')">
+                        <div class="menu-icon">📋</div>
+                        <div class="menu-title">Mantenimiento Semanal</div>
+                        <div class="menu-desc">Actividades diarias, impresión, historial y cierre</div>
+                    </div>
+
+                    <div class="menu-card" onclick="openPreventiveSection('fijos')">
+                        <div class="menu-icon">🔁</div>
+                        <div class="menu-title">Programados Fijos</div>
+                        <div class="menu-desc">Cronograma por frecuencia, recordatorios y Gantt</div>
+                        <span class="notif-pill" id="sub-fijos-badge" style="display: none; margin-top: 2px;">🔔 0 próximos</span>
+                    </div>
+
+                    <div class="menu-card" style="grid-column: span 2;" onclick="openPreventiveSection('tecnicos')">
+                        <div class="menu-icon">👷</div>
+                        <div class="menu-title">Técnicos</div>
+                        <div class="menu-desc">Gestionar personal de mantenimiento (<span id="tech-count-badge">0</span> registrados)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========================================================
+             SUB-VISTA 1: MANTENIMIENTO SEMANAL (CON HISTORIAL DESPLEGABLE)
+        ========================================================== -->
+        <div id="prev-sub-semanal" style="display: none;">
+            <button class="nav-back-btn" onclick="openPreventiveSection('menu')">⬅️ Volver a Preventivo</button>
+
+            <div class="card" style="margin-bottom: 12px;">
+                <h2>📅 Programar Actividad Diaria</h2>
+                <form id="preventive-form" onsubmit="addPreventiveActivity(event)">
+                    <div class="form-grid">
+                        <div>
+                            <label>Día (*):</label>
+                            <select id="prev-dia" required>
+                                <option value="LUNES">LUNES</option>
+                                <option value="MARTES">MARTES</option>
+                                <option value="MIÉRCOLES">MIÉRCOLES</option>
+                                <option value="JUEVES">JUEVES</option>
+                                <option value="VIERNES">VIERNES</option>
+                                <option value="SÁBADO">SÁBADO</option>
+                                <option value="DOMINGO">DOMINGO</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Línea (*):</label>
+                            <input type="text" id="prev-linea" placeholder="Ej: Línea Empaque 2" required>
+                        </div>
+
+                        <div>
+                            <label>Máquina (*):</label>
+                            <input type="text" id="prev-maquina" placeholder="Ej: Cintas / Selladora" required>
+                        </div>
+                        <div>
+                            <label>Responsable (Opcional):</label>
+                            <select id="prev-responsable">
+                                <option value="">-- Sin asignar --</option>
+                            </select>
+                        </div>
+
+                        <div style="grid-column: span 2;">
+                            <label>Actividad Preventiva (*):</label>
+                            <input type="text" id="prev-actividad" placeholder="Ej: Engrase de rodamientos y ajuste de bandas" required>
+                        </div>
+                    </div>
+
+                    <br>
+                    <button type="submit" class="btn btn-bellota">➕ Programar Actividad</button>
+                </form>
+            </div>
+
+            <!-- TABLA DE ACTIVIDADES SEMANALES ACTIVAS -->
+            <div class="card">
+                <h2>📋 Programación Semanal Actual</h2>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+                    <button class="btn btn-excel" onclick="exportCurrentWeekExcel()">📊 Exportar Excel</button>
+                    <button class="btn btn-secondary" onclick="printWeeklySchedule()">🖨️ Imprimir Hoja</button>
+                </div>
+
+                <div class="preventive-table-container">
+                    <table class="preventive-table" id="preventive-active-table">
+                        <thead>
+                            <tr>
+                                <th>DIA</th>
+                                <th>LINEA</th>
+                                <th>MAQUINA</th>
+                                <th>ACTIVIDAD</th>
+                                <th>RESPONSABLE</th>
+                                <th style="width: 30px;">✕</th>
+                            </tr>
+                        </thead>
+                        <tbody id="preventive-table-body"></tbody>
+                    </table>
+                </div>
+
+                <br>
+                <button class="btn btn-danger" onclick="archiveCurrentWeek()">🔒 Cerrar y Archivar Semana Actual</button>
+            </div>
+
+            <!-- HISTORIAL DE SEMANAS ARCHIVADAS Y CONSOLIDADO (DESPLEGABLE DENTRO DE SEMANAL) -->
+            <div class="card" style="margin-top: 14px;">
+                <h2>📁 Historial Semanal y Consolidado</h2>
+                <button class="btn btn-excel" style="margin-bottom: 12px; background-color: #0d6efd;" onclick="exportConsolidatedExcel()">
+                    📚 Descargar Consolidado Excel (Todas las Semanas)
+                </button>
+
+                <details>
+                    <summary>📜 Ver semanas anteriores archivadas (<span id="archived-count-badge">0</span>)</summary>
+                    <div id="archived-weeks-container" style="margin-top: 10px;"></div>
+                </details>
+            </div>
+        </div>
+
+        <!-- =========================================================
+             SUB-VISTA 2: MANTENIMIENTOS PROGRAMADOS FIJOS + RECORDATORIOS + GANTT
+        ========================================================== -->
+        <div id="prev-sub-fijos" style="display: none;">
+            <button class="nav-back-btn" onclick="openPreventiveSection('menu')">⬅️ Volver a Preventivo</button>
+
+            <!-- PANEL DE RECORDATORIOS DE MANTENIMIENTOS PRÓXIMOS -->
+            <div class="card reminder-card-box" style="margin-bottom: 12px;">
+                <h2>
+                    <span>🔔 Recordatorios Próximos</span>
+                    <span style="font-size: 12px; color: #b45309;" id="fijos-current-week-lbl">Hoy: S1</span>
+                </h2>
+
+                <div style="margin-bottom: 10px;">
+                    <label>Anticipación de recordatorios:</label>
+                    <select id="reminder-lookahead-select" onchange="updateRemindersUI()">
+                        <option value="0">Solo esta semana</option>
+                        <option value="1">Esta semana y la próxima (+1 sem)</option>
+                        <option value="2" selected>Próximas 2 semanas (+2 sem)</option>
+                        <option value="3">Próximas 3 semanas (+3 sem)</option>
+                        <option value="4">Próximo mes (+4 sem)</option>
+                    </select>
+                </div>
+
+                <div id="fijos-reminders-container"></div>
+            </div>
+
+            <!-- FORMULARIO NUEVO MANTENIMIENTO FIJO -->
+            <div class="card" style="margin-bottom: 12px;">
+                <h2>🔁 Nuevo Mantenimiento Programado Fijo</h2>
+                <form id="fixed-preventive-form" onsubmit="addFixedActivity(event)">
+                    <div class="form-grid">
+                        <div>
+                            <label>Línea (*):</label>
+                            <input type="text" id="fixed-linea" placeholder="Ej: Línea Forja 1" required>
+                        </div>
+                        <div>
+                            <label>Máquina (*):</label>
+                            <input type="text" id="fixed-maquina" placeholder="Ej: Prensa Hidráulica" required>
+                        </div>
+
+                        <div>
+                            <label>Frecuencia (*):</label>
+                            <select id="fixed-frecuencia" onchange="toggleCustomFrequency()" required>
+                                <option value="1">Semanal (Cada 1 semana)</option>
+                                <option value="2">Quincenal (Cada 2 semanas)</option>
+                                <option value="4" selected>Mensual (Cada 4 semanas)</option>
+                                <option value="8">Bimestral (Cada 8 semanas)</option>
+                                <option value="12">Trimestral (Cada 12 semanas)</option>
+                                <option value="26">Semestral (Cada 26 semanas)</option>
+                                <option value="52">Anual (Cada 52 semanas)</option>
+                                <option value="custom">Personalizada (Cada X semanas)</option>
+                            </select>
+                        </div>
+
+                        <div id="custom-freq-container" style="display: none;">
+                            <label>Intervalo en Semanas (*):</label>
+                            <input type="number" id="fixed-custom-weeks" min="1" max="52" placeholder="Ej: 3">
+                        </div>
+
+                        <div>
+                            <label>Semana de Inicio (1 - 52) (*):</label>
+                            <input type="number" id="fixed-start-week" min="1" max="52" value="1" required>
+                        </div>
+
+                        <div>
+                            <label>Responsable (Opcional):</label>
+                            <select id="fixed-responsable">
+                                <option value="">-- Sin asignar --</option>
+                            </select>
+                        </div>
+
+                        <div style="grid-column: span 2;">
+                            <label>Actividad Programada (*):</label>
+                            <input type="text" id="fixed-actividad" placeholder="Ej: Cambio de aceite hidráulico y revisión de filtros" required>
+                        </div>
+                    </div>
+
+                    <br>
+                    <button type="submit" class="btn btn-bellota">➕ Agregar al Cronograma Fijo</button>
+                </form>
+            </div>
+
+            <!-- DIAGRAMA DE GANTT Y EXPORTACIÓN EXCEL -->
+            <div class="card">
+                <h2>📊 Diagrama de Gantt - Programación Fija</h2>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+                    <div>
+                        <label>Vista de Periodo:</label>
+                        <select id="gantt-period-filter" onchange="renderGanttChart()">
+                            <option value="all">Año Completo (S1 - S52)</option>
+                            <option value="q1">Trimestre 1 (S1 - S13)</option>
+                            <option value="q2">Trimestre 2 (S14 - S26)</option>
+                            <option value="q3">Trimestre 3 (S27 - S39)</option>
+                            <option value="q4">Trimestre 4 (S40 - S52)</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; align-items: flex-end;">
+                        <button type="button" class="btn btn-excel" onclick="exportFixedGanttExcel()">📊 Exportar Gantt Excel</button>
+                    </div>
+                </div>
+
+                <input type="text" id="gantt-search-input" placeholder="🔍 Filtrar Gantt por Línea, Máquina, Actividad o Responsable..." onkeyup="renderGanttChart()" style="margin-bottom: 8px;">
+
+                <div class="gantt-wrapper">
+                    <table class="gantt-table" id="gantt-table">
+                        <thead id="gantt-thead"></thead>
+                        <tbody id="gantt-tbody"></tbody>
+                    </table>
+                </div>
+
+                <div class="gantt-legend">
+                    <span><span class="legend-box"></span>Programado</span>
+                    <span><span class="legend-box" style="background-color: var(--success);"></span>Realizado</span>
+                    <span><span class="legend-box" style="background-color: #facc15; border: 1px solid #000;"></span>Semana actual</span>
+                    <span>✏️ Editar fila</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========================================================
+             SUB-VISTA 3: GESTIÓN DE TÉCNICOS
+        ========================================================== -->
+        <div id="prev-sub-tecnicos" style="display: none;">
+            <button class="nav-back-btn" onclick="openPreventiveSection('menu')">⬅️ Volver a Preventivo</button>
+
+            <div class="card">
+                <h2>👷 Gestionar Lista de Técnicos</h2>
+
+                <label>Añadir técnico individual:</label>
+                <div style="display: flex; gap: 6px; margin-bottom: 14px;">
+                    <input type="text" id="tech-single-input" placeholder="Ej: Carlos Gómez">
+                    <button type="button" class="btn btn-success" style="width: auto; padding: 0 16px;" onclick="addSingleTechnician()">➕ Añadir</button>
+                </div>
+
+                <label>Pegar lista desde Excel (varios a la vez):</label>
+                <textarea id="tech-bulk-input" rows="4" placeholder="Copia la columna de nombres en Excel y pégala aquí (un técnico por línea)..."></textarea>
+                <button type="button" class="btn btn-secondary" style="margin-top: 8px;" onclick="addBulkTechnicians()">📋 Cargar Lista Pegada</button>
+
+                <div style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px;">
+                    <label>Técnicos registrados actualmente:</label>
+                    <div class="tech-chips-container" id="technicians-list-container"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ESCÁNER DE CÁMARA QR -->
+    <div class="card" id="scanner-card" style="display: none;">
+        <h2>📷 Escanear Código QR</h2>
+        <div id="reader" style="width: 100%;"></div>
+        <button class="btn btn-danger" style="margin-top: 10px;" onclick="closeScanner()">Cerrar Cámara</button>
+    </div>
+</div>
+
+<!-- MODAL VER DETALLE & QR -->
+<div class="modal" id="detail-modal">
+    <div class="modal-content">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 id="modal-title" style="margin: 0; color: var(--bellota-red);">Detalle del Motor</h2>
+            <button class="btn btn-danger" style="width: auto; padding: 4px 10px;" onclick="closeModal()">✕</button>
+        </div>
+
+        <div id="modal-body" style="margin-top: 15px;"></div>
+    </div>
+</div>
+
+<!-- MODAL ENVIAR RECORDATORIO A SEMANAL -->
+<div class="modal" id="send-weekly-modal">
+    <div class="modal-content" style="max-width: 380px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 style="margin: 0; color: var(--bellota-red);">📅 Agendar en Semanal</h2>
+            <button class="btn btn-danger" style="width: auto; padding: 4px 10px;" onclick="closeSendWeeklyModal()">✕</button>
+        </div>
+        <div style="margin-top: 12px;">
+            <p id="send-weekly-desc" style="font-size: 13px; color: #334155; background: #f1f5f9; padding: 10px; border-radius: 8px;"></p>
+            <label>Selecciona el día de ejecución esta semana:</label>
+            <select id="send-weekly-day">
+                <option value="LUNES">LUNES</option>
+                <option value="MARTES">MARTES</option>
+                <option value="MIÉRCOLES">MIÉRCOLES</option>
+                <option value="JUEVES">JUEVES</option>
+                <option value="VIERNES">VIERNES</option>
+                <option value="SÁBADO">SÁBADO</option>
+                <option value="DOMINGO">DOMINGO</option>
+            </select>
+            <br><br>
+            <button type="button" class="btn btn-success" onclick="confirmSendToWeekly()">✅ Confirmar y Agregar a Semanal</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDITAR MANTENIMIENTO PROGRAMADO FIJO -->
+<div class="modal" id="edit-fixed-modal">
+    <div class="modal-content">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 style="margin: 0; color: var(--bellota-red);">✏️ Modificar Mantenimiento Fijo</h2>
+            <button class="btn btn-danger" style="width: auto; padding: 4px 10px;" onclick="closeEditFixedModal()">✕</button>
+        </div>
+
+        <form id="edit-fixed-form" onsubmit="saveEditedFixedActivity(event)" style="margin-top: 14px;">
+            <div class="form-grid">
+                <div>
+                    <label>Línea (*):</label>
+                    <input type="text" id="edit-fixed-linea" required>
+                </div>
+                <div>
+                    <label>Máquina (*):</label>
+                    <input type="text" id="edit-fixed-maquina" required>
+                </div>
+
+                <div>
+                    <label>Frecuencia (*):</label>
+                    <select id="edit-fixed-frecuencia" onchange="toggleEditCustomFrequency()" required>
+                        <option value="1">Semanal (Cada 1 semana)</option>
+                        <option value="2">Quincenal (Cada 2 semanas)</option>
+                        <option value="4">Mensual (Cada 4 semanas)</option>
+                        <option value="8">Bimestral (Cada 8 semanas)</option>
+                        <option value="12">Trimestral (Cada 12 semanas)</option>
+                        <option value="26">Semestral (Cada 26 semanas)</option>
+                        <option value="52">Anual (Cada 52 semanas)</option>
+                        <option value="custom">Personalizada (Cada X semanas)</option>
+                    </select>
+                </div>
+
+                <div id="edit-custom-freq-container" style="display: none;">
+                    <label>Intervalo en Semanas (*):</label>
+                    <input type="number" id="edit-fixed-custom-weeks" min="1" max="52" placeholder="Ej: 3">
+                </div>
+
+                <div>
+                    <label>Semana de Inicio (1 - 52) (*):</label>
+                    <input type="number" id="edit-fixed-start-week" min="1" max="52" required>
+                </div>
+
+                <div>
+                    <label>Responsable (Opcional):</label>
+                    <select id="edit-fixed-responsable">
+                        <option value="">-- Sin asignar --</option>
+                    </select>
+                </div>
+
+                <div style="grid-column: span 2;">
+                    <label>Actividad Programada (*):</label>
+                    <input type="text" id="edit-fixed-actividad" required>
+                </div>
+            </div>
+
+            <br>
+            <div style="display: flex; gap: 8px;">
+                <button type="submit" class="btn btn-success">💾 Guardar Cambios</button>
+                <button type="button" class="btn btn-secondary" onclick="closeEditFixedModal()">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL EDITAR ACTIVIDAD DE MANTENIMIENTO LARGO -->
+<div class="modal" id="edit-long-modal">
+    <div class="modal-content">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 style="margin: 0; color: var(--bellota-red);">✏️ Modificar Actividad - Mant. Largo</h2>
+            <button class="btn btn-danger" style="width: auto; padding: 4px 10px;" onclick="closeEditLongModal()">✕</button>
+        </div>
+
+        <form id="edit-long-form" onsubmit="saveEditedLongMaintenance(event)" style="margin-top: 14px;">
+            <div class="form-grid">
+                <div>
+                    <label>Línea (*):</label>
+                    <input type="text" id="edit-long-linea" list="long-lineas-datalist" required>
+                </div>
+                <div>
+                    <label>Máquina (*):</label>
+                    <input type="text" id="edit-long-maquina" required>
+                </div>
+
+                <div style="grid-column: span 2;">
+                    <label>Actividad (*):</label>
+                    <input type="text" id="edit-long-actividad" required>
+                </div>
+
+                <div style="grid-column: span 2;">
+                    <label>Repuesto Requerido (Opcional):</label>
+                    <input type="text" id="edit-long-repuesto" placeholder="Dejar vacío si no requiere repuesto">
+                </div>
+            </div>
+
+            <br>
+            <div style="display: flex; gap: 8px;">
+                <button type="submit" class="btn btn-success">💾 Guardar Cambios</button>
+                <button type="button" class="btn btn-secondary" onclick="closeEditLongModal()">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL EDITAR REPORTE DE BITÁCORA -->
+<div class="modal" id="edit-bitacora-modal">
+    <div class="modal-content">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 style="margin: 0; color: var(--bellota-red);">✏️ Editar Reporte de Bitácora</h2>
+            <button class="btn btn-danger" style="width: auto; padding: 4px 10px;" onclick="closeEditBitacoraModal()">✕</button>
+        </div>
+
+        <form id="edit-bitacora-form" onsubmit="saveEditedBitacoraReport(event)" style="margin-top: 14px;">
+            <div class="form-grid">
+                <div>
+                    <label>Fecha (*):</label>
+                    <input type="date" id="edit-bitacora-fecha" required>
+                </div>
+                <div>
+                    <label>Turno (*):</label>
+                    <select id="edit-bitacora-turno" required>
+                        <option value="1">Turno 1</option>
+                        <option value="2">Turno 2</option>
+                        <option value="3">Turno 3</option>
+                        <option value="4">Turno 4</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label>Nombre de quien reporta (*):</label>
+                    <input type="text" id="edit-bitacora-reporta" list="bitacora-reporters-datalist" required>
+                </div>
+                <div>
+                    <label>Línea (*):</label>
+                    <input type="text" id="edit-bitacora-linea" list="bitacora-lineas-datalist" required>
+                </div>
+
+                <div style="grid-column: span 2;">
+                    <label>Reporte de Turno (*):</label>
+                    <textarea id="edit-bitacora-reporte" rows="4" required></textarea>
+                </div>
+            </div>
+
+            <br>
+            <div style="display: flex; gap: 8px;">
+                <button type="submit" class="btn btn-success">💾 Guardar Cambios</button>
+                <button type="button" class="btn btn-secondary" onclick="closeEditBitacoraModal()">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- CONEXIÓN EN TIEMPO REAL CON FIREBASE CLOUD FIRESTORE -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import {
+        getFirestore,
+        collection,
+        doc,
+        setDoc,
+        addDoc,
+        updateDoc,
+        deleteDoc,
+        onSnapshot,
+        writeBatch
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCS1jLVgrBZ9gRfd4116lNrjuT3arQOYPQ",
+        authDomain: "mantenimiento-bellota.firebaseapp.com",
+        projectId: "mantenimiento-bellota",
+        storageBucket: "mantenimiento-bellota.firebasestorage.app",
+        messagingSenderId: "112385274320",
+        appId: "1:112385274320:web:2d981f918cf8b8e4dc49d5",
+        measurementId: "G-2WTPFN94DP"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let motors = [];
+    let weeklyActivities = [];
+    let archivedWeeks = [];
+    let techniciansList = []; // [{ id, name }]
+    let technicians = [];     // [name]
+    let fixedActivities = [];
+    let dailyTasks = [];
+    let longMaintenanceActivities = [];
+    let archivedLongMaintenances = [];
+    let bitacoraReports = [];
+    let reminderLookahead = parseInt(localStorage.getItem('plant_reminder_lookahead') || '2', 10);
+
+    let html5QrCode = null;
+    let currentMotorId = null;
+    let pendingSendFixed = null;
+    let editingFixedId = null;
+    let editingLongId = null;
+    let editingBitacoraId = null;
+    let connectedCollectionsCount = 0;
+
+    function setCloudStatus(state, text) {
+        const badge = document.getElementById('cloud-status-badge');
+        if (!badge) return;
+        badge.innerText = text;
+        if (state === 'ok') {
+            badge.style.backgroundColor = 'rgba(22, 163, 74, 0.85)';
+        } else if (state === 'err') {
+            badge.style.backgroundColor = 'rgba(0, 0, 0, 0.55)';
+        } else {
+            badge.style.backgroundColor = 'rgba(0, 0, 0, 0.22)';
+        }
+    }
+
+    function markCollectionSynced() {
+        connectedCollectionsCount++;
+        if (connectedCollectionsCount >= 1) {
+            setCloudStatus('ok', '🟢 Nube Conectada');
+        }
+    }
+
+    function handleFirestoreError(err) {
+        console.error("Error Firestore:", err);
+        setCloudStatus('err', '🔴 Revisar Reglas Firebase');
+    }
+
+    function checkLocalDataForMigration() {
+        if (localStorage.getItem('plant_migrated_done') === 'true') return;
+        const keys = [
+            'plant_motors',
+            'plant_weekly_activities',
+            'plant_archived_weeks',
+            'plant_technicians',
+            'plant_fixed_activities',
+            'plant_daily_tasks',
+            'plant_long_maintenance',
+            'plant_long_archived',
+            'plant_bitacora_reports'
+        ];
+        const hasLocal = keys.some(k => {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(k) || '[]');
+                return Array.isArray(parsed) && parsed.length > 0;
+            } catch {
+                return false;
+            }
+        });
+        if (hasLocal) {
+            const banner = document.getElementById('local-migration-banner');
+            if (banner) banner.style.display = 'block';
+        }
+    }
+
+    function dismissMigrationBanner() {
+        localStorage.setItem('plant_migrated_done', 'true');
+        const banner = document.getElementById('local-migration-banner');
+        if (banner) banner.style.display = 'none';
+    }
+
+    async function migrateLocalDataToCloud() {
+        if (!confirm("¿Subir todos los registros guardados localmente en este equipo hacia la nube de Firebase?")) return;
+
+        try {
+            const parseArr = (k) => {
+                try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; }
+            };
+
+            const localMotors = parseArr('plant_motors');
+            const localWeekly = parseArr('plant_weekly_activities');
+            const localArchWeeks = parseArr('plant_archived_weeks');
+            const localTechs = parseArr('plant_technicians');
+            const localFixed = parseArr('plant_fixed_activities');
+            const localDaily = parseArr('plant_daily_tasks');
+            const localLong = parseArr('plant_long_maintenance');
+            const localLongArch = parseArr('plant_long_archived');
+            const localBitacora = parseArr('plant_bitacora_reports');
+
+            for (const m of localMotors) {
+                const id = m.id || ('mot_' + Date.now() + Math.random().toString(36).slice(2, 6));
+                await setDoc(doc(db, 'motors', id), { ...m, id });
+            }
+            for (const w of localWeekly) {
+                const id = w.id || ('act_' + Date.now() + Math.random().toString(36).slice(2, 6));
+                await setDoc(doc(db, 'weekly_activities', id), { ...w, id });
+            }
+            for (const aw of localArchWeeks) {
+                const id = aw.id || ('week_' + Date.now() + Math.random().toString(36).slice(2, 6));
+                await setDoc(doc(db, 'archived_weeks', id), { ...aw, id });
+            }
+            for (const t of localTechs) {
+                if (typeof t === 'string' && t.trim() && !technicians.some(ex => ex.toLowerCase() === t.trim().toLowerCase())) {
+                    await addDoc(collection(db, 'technicians'), { name: t.trim() });
+                }
+            }
+            for (const f of localFixed) {
+                const id = f.id || ('fix_' + Date.now() + Math.random().toString(36).slice(2, 6));
+                await setDoc(doc(db, 'fixed_activities', id), { ...f, id });
+            }
+            for (const d of localDaily) {
+                const id = d.id || ('daily_' + Date.now() + Math.random().toString(36).slice(2, 6));
+                await setDoc(doc(db, 'daily_tasks', id), { ...d, id });
+            }
+            for (const l of localLong) {
+                const id = l.id || ('long_' + Date.now() + Math.random().toString(36).slice(2, 6));
+                await setDoc(doc(db, 'long_maintenance', id), { ...l, id });
+            }
+            for (const la of localLongArch) {
+                const id = la.id || ('long_arch_' + Date.now() + Math.random().toString(36).slice(2, 6));
+                await setDoc(doc(db, 'long_archived', id), { ...la, id });
+            }
+            for (const b of localBitacora) {
+                const id = b.id || ('bit_' + Date.now() + Math.random().toString(36).slice(2, 6));
+                await setDoc(doc(db, 'bitacora_reports', id), { ...b, id });
+            }
+
+            dismissMigrationBanner();
+            alert("✅ ¡Datos locales subidos correctamente a la nube! Ya puedes verlos desde cualquier dispositivo.");
+        } catch (error) {
+            console.error(error);
+            alert("❌ Error al subir datos: verifica que publicaste las Reglas en Firestore (allow read, write: if true;).");
+        }
+    }
+
+    function initRealtimeListeners() {
+        // 1. Motores
+        onSnapshot(collection(db, 'motors'), (snap) => {
+            motors = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            motors.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            updateKPIs();
+            renderMotors();
+            if (currentMotorId && document.getElementById('detail-modal').style.display === 'flex') {
+                const stillExists = motors.find(m => m.id === currentMotorId);
+                if (stillExists) openDetail(currentMotorId);
+            }
+            markCollectionSynced();
+        }, handleFirestoreError);
+
+        // 2. Mantenimiento Semanal
+        onSnapshot(collection(db, 'weekly_activities'), (snap) => {
+            weeklyActivities = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderPreventiveTable();
+            markCollectionSynced();
+        }, handleFirestoreError);
+
+        // 3. Semanas Archivadas
+        onSnapshot(collection(db, 'archived_weeks'), (snap) => {
+            archivedWeeks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            archivedWeeks.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            renderArchivedWeeks();
+            markCollectionSynced();
+        }, handleFirestoreError);
+
+        // 4. Técnicos
+        onSnapshot(collection(db, 'technicians'), (snap) => {
+            techniciansList = snap.docs.map(d => ({ id: d.id, name: d.data().name || '' })).filter(x => x.name);
+            techniciansList.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+            technicians = techniciansList.map(t => t.name);
+            renderTechnicians();
+            markCollectionSynced();
+        }, handleFirestoreError);
+
+        // 5. Programados Fijos
+        onSnapshot(collection(db, 'fixed_activities'), (snap) => {
+            fixedActivities = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            updateRemindersUI();
+            renderGanttChart();
+            markCollectionSynced();
+        }, handleFirestoreError);
+
+        // 6. Actividades Diarias
+        onSnapshot(collection(db, 'daily_tasks'), (snap) => {
+            dailyTasks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderDailyTasks();
+            markCollectionSynced();
+        }, handleFirestoreError);
+
+        // 7. Mantenimiento Largo
+        onSnapshot(collection(db, 'long_maintenance'), (snap) => {
+            longMaintenanceActivities = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderLongMaintenanceTable();
+            markCollectionSynced();
+        }, handleFirestoreError);
+
+        // 8. Mantenimiento Largo Archivado
+        onSnapshot(collection(db, 'long_archived'), (snap) => {
+            archivedLongMaintenances = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            archivedLongMaintenances.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            renderLongArchived();
+            markCollectionSynced();
+        }, handleFirestoreError);
+
+        // 9. Bitácora de Turno
+        onSnapshot(collection(db, 'bitacora_reports'), (snap) => {
+            bitacoraReports = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderBitacoraList();
+            markCollectionSynced();
+        }, handleFirestoreError);
+    }
+
+    function getTodayLocalISO() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    function getCurrentISOWeek() {
+        const now = new Date();
+        const date = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+        const dayNum = date.getUTCDay() || 7;
+        date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+        const weekNo = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+        return Math.min(Math.max(weekNo, 1), 52);
+    }
+
+    function getCurrentYear() {
+        return new Date().getFullYear();
+    }
+
+    function initApp() {
+        const curWeek = getCurrentISOWeek();
+        document.getElementById('header-week-indicator').innerText = `Semana Actual: S${curWeek}`;
+        document.getElementById('fijos-current-week-lbl').innerText = `Hoy: Semana S${curWeek}`;
+        document.getElementById('fixed-start-week').value = curWeek;
+
+        const dailyDateInput = document.getElementById('daily-due-date');
+        if (dailyDateInput) dailyDateInput.value = getTodayLocalISO();
+
+        const lookaheadSel = document.getElementById('reminder-lookahead-select');
+        if (lookaheadSel) lookaheadSel.value = String(reminderLookahead);
+
+        refreshBitacoraAutoDate();
+        checkLocalDataForMigration();
+        initRealtimeListeners();
+    }
+
+    function showScreen(screenId) {
+        document.getElementById('screen-dashboard').style.display = 'none';
+        document.getElementById('screen-motores').style.display = 'none';
+        document.getElementById('screen-preventivo').style.display = 'none';
+        document.getElementById('screen-diario').style.display = 'none';
+        document.getElementById('screen-mant-largo').style.display = 'none';
+        document.getElementById('screen-bitacora').style.display = 'none';
+        document.getElementById(screenId).style.display = 'block';
+
+        if (screenId === 'screen-preventivo') {
+            openPreventiveSection('menu');
+        } else if (screenId === 'screen-dashboard') {
+            updateRemindersUI();
+            updateDailyIconBadge();
+        } else if (screenId === 'screen-diario') {
+            renderDailyTasks();
+        } else if (screenId === 'screen-mant-largo') {
+            renderLongMaintenanceTable();
+            renderLongArchived();
+        } else if (screenId === 'screen-bitacora') {
+            refreshBitacoraAutoDate();
+            renderBitacoraList();
+        }
+    }
+
+    function goToFixedReminders() {
+        showScreen('screen-preventivo');
+        openPreventiveSection('fijos');
+    }
+
+    function openPreventiveSection(section) {
+        document.getElementById('prev-menu-view').style.display = 'none';
+        document.getElementById('prev-sub-semanal').style.display = 'none';
+        document.getElementById('prev-sub-fijos').style.display = 'none';
+        document.getElementById('prev-sub-tecnicos').style.display = 'none';
+
+        if (section === 'menu') {
+            document.getElementById('prev-menu-view').style.display = 'block';
+            updateRemindersUI();
+        } else if (section === 'semanal') {
+            document.getElementById('prev-sub-semanal').style.display = 'block';
+            renderArchivedWeeks();
+        } else if (section === 'fijos') {
+            document.getElementById('prev-sub-fijos').style.display = 'block';
+            updateRemindersUI();
+            renderGanttChart();
+        } else if (section === 'tecnicos') {
+            document.getElementById('prev-sub-tecnicos').style.display = 'block';
+        }
+    }
+
+    function updateKPIs() {
+        const total = motors.length;
+        const activos = motors.filter(m => m.status !== 'DADO_BAJA').length;
+        const baja = motors.filter(m => m.status === 'DADO_BAJA').length;
+        const reparaciones = motors.reduce((sum, m) => sum + (m.repairCount || 0), 0);
+
+        document.getElementById('kpi-total').innerText = total;
+        document.getElementById('kpi-activos').innerText = activos;
+        document.getElementById('kpi-baja').innerText = baja;
+        document.getElementById('kpi-reparaciones').innerText = reparaciones;
+    }
+
+    /* -------------------------------------------------------------
+       BITÁCORA DE TURNO (FECHA AUTOMÁTICA Y AGRUPADA POR FECHAS)
+    ------------------------------------------------------------- */
+    function refreshBitacoraAutoDate() {
+        const autoInput = document.getElementById('bitacora-fecha-auto');
+        if (!autoInput) return;
+        const todayISO = getTodayLocalISO();
+        autoInput.value = `📅 ${formatDisplayDate(todayISO)} (Automática)`;
+    }
+
+    function updateBitacoraDatalists() {
+        const reportersList = document.getElementById('bitacora-reporters-datalist');
+        const lineasList = document.getElementById('bitacora-lineas-datalist');
+
+        if (reportersList) {
+            const uniquePeople = new Set(technicians);
+            bitacoraReports.forEach(r => {
+                if (r.reporta) uniquePeople.add(r.reporta.trim());
+            });
+            reportersList.innerHTML = '';
+            Array.from(uniquePeople)
+                .sort((a, b) => a.localeCompare(b, 'es'))
+                .forEach(person => {
+                    const opt = document.createElement('option');
+                    opt.value = person;
+                    reportersList.appendChild(opt);
+                });
+        }
+
+        if (lineasList) {
+            const uniqueLinesMap = new Map();
+            const collectLine = (val) => {
+                if (!val) return;
+                const key = normalizeLineKey(val);
+                if (key && !uniqueLinesMap.has(key)) {
+                    uniqueLinesMap.set(key, val.trim());
+                }
+            };
+
+            bitacoraReports.forEach(r => collectLine(r.linea));
+            longMaintenanceActivities.forEach(x => collectLine(x.linea));
+            motors.forEach(m => collectLine(m.linea));
+            weeklyActivities.forEach(w => collectLine(w.linea));
+            fixedActivities.forEach(f => collectLine(f.linea));
+
+            lineasList.innerHTML = '';
+            Array.from(uniqueLinesMap.values())
+                .sort((a, b) => a.localeCompare(b, 'es'))
+                .forEach(lineName => {
+                    const opt = document.createElement('option');
+                    opt.value = lineName;
+                    lineasList.appendChild(opt);
+                });
+        }
+    }
+
+    async function addBitacoraReport(event) {
+        event.preventDefault();
+        const btn = document.getElementById('btn-submit-bitacora');
+        btn.disabled = true;
+
+        try {
+            const now = new Date();
+            const dateISO = getTodayLocalISO();
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            const turno = document.getElementById('bitacora-turno').value;
+            const reporta = document.getElementById('bitacora-reporta').value.trim();
+            const linea = document.getElementById('bitacora-linea').value.trim();
+            const reporte = document.getElementById('bitacora-reporte').value.trim();
+
+            const newId = 'bit_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const newEntry = {
+                id: newId,
+                dateISO: dateISO,
+                timeStr: timeStr,
+                createdAt: Date.now(),
+                turno: turno,
+                reporta: reporta,
+                linea: linea,
+                reporte: reporte
+            };
+
+            await setDoc(doc(db, 'bitacora_reports', newId), newEntry);
+
+            document.getElementById('bitacora-linea').value = '';
+            document.getElementById('bitacora-reporte').value = '';
+            refreshBitacoraAutoDate();
+        } catch (err) {
+            alert("❌ Error al guardar el reporte en la nube. Verifica tu conexión.");
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    function clearBitacoraFilters() {
+        document.getElementById('bitacora-filter-date').value = '';
+        document.getElementById('bitacora-filter-turno').value = '';
+        document.getElementById('bitacora-search-input').value = '';
+        renderBitacoraList();
+    }
+
+    function renderBitacoraList() {
+        updateBitacoraDatalists();
+
+        const container = document.getElementById('bitacora-grouped-list');
+        const countLbl = document.getElementById('bitacora-total-count');
+        if (!container) return;
+
+        const filterDate = document.getElementById('bitacora-filter-date')?.value || '';
+        const filterTurno = document.getElementById('bitacora-filter-turno')?.value || '';
+        const query = (document.getElementById('bitacora-search-input')?.value || '').toLowerCase().trim();
+
+        if (countLbl) {
+            countLbl.innerText = `${bitacoraReports.length} reporte${bitacoraReports.length !== 1 ? 's' : ''}`;
+        }
+
+        const filtered = bitacoraReports.filter(item => {
+            if (filterDate && item.dateISO !== filterDate) return false;
+            if (filterTurno && String(item.turno) !== String(filterTurno)) return false;
+            if (query) {
+                const matchText =
+                    (item.linea && item.linea.toLowerCase().includes(query)) ||
+                    (item.reporta && item.reporta.toLowerCase().includes(query)) ||
+                    (item.reporte && item.reporte.toLowerCase().includes(query));
+                if (!matchText) return false;
+            }
+            return true;
+        });
+
+        if (filtered.length === 0) {
+            container.innerHTML = `<p style="text-align:center; color:#94a3b8; font-size:13px; padding:14px 0;">No hay reportes de bitácora registrados para mostrar.</p>`;
+            return;
+        }
+
+        const groupsMap = new Map();
+        filtered.forEach(item => {
+            const dKey = item.dateISO || 'Sin fecha';
+            if (!groupsMap.has(dKey)) {
+                groupsMap.set(dKey, []);
+            }
+            groupsMap.get(dKey).push(item);
+        });
+
+        const sortedDates = Array.from(groupsMap.keys()).sort((a, b) => b.localeCompare(a));
+        const todayISO = getTodayLocalISO();
+
+        container.innerHTML = sortedDates.map(dateKey => {
+            const itemsForDate = groupsMap.get(dateKey);
+
+            itemsForDate.sort((a, b) => {
+                const tA = parseInt(a.turno, 10) || 99;
+                const tB = parseInt(b.turno, 10) || 99;
+                if (tA !== tB) return tA - tB;
+                return (a.createdAt || 0) - (b.createdAt || 0);
+            });
+
+            const isToday = (dateKey === todayISO);
+            const dateLabel = `📅 ${formatDisplayDate(dateKey)}${isToday ? ' • HOY' : ''}`;
+
+            const entriesHtml = itemsForDate.map(entry => {
+                const turnoNum = String(entry.turno || '1');
+                const turnoClass = ['1', '2', '3', '4'].includes(turnoNum) ? `turno-${turnoNum}` : 'turno-1';
+
+                return `
+                    <div class="bitacora-entry">
+                        <div class="bitacora-entry-top">
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                <span class="turno-badge ${turnoClass}">Turno ${turnoNum}</span>
+                                <span style="font-size:12px; font-weight:800; color:var(--bellota-red);">📍 ${entry.linea}</span>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:4px;">
+                                ${entry.timeStr ? `<span style="font-size:11px; color:#64748b; margin-right:4px;">🕒 ${entry.timeStr}</span>` : ''}
+                                <button type="button" class="btn-secondary" style="padding:3px 6px; font-size:10px; border-radius:4px;" title="Editar reporte" onclick="openEditBitacoraModal('${entry.id}')">✏️</button>
+                                <button type="button" class="btn-danger" style="padding:3px 6px; font-size:10px; border-radius:4px;" title="Eliminar reporte" onclick="deleteBitacoraReport('${entry.id}')">🗑️</button>
+                            </div>
+                        </div>
+                        <div style="font-size:12px; color:#475569;">
+                            👷 <strong>Reporta:</strong> ${entry.reporta}
+                        </div>
+                        <div class="bitacora-report-body">${entry.reporte}</div>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="bitacora-date-group">
+                    <div class="bitacora-date-header ${isToday ? 'today-header' : ''}">
+                        <span>${dateLabel}</span>
+                        <span class="bitacora-date-count">${itemsForDate.length} reporte${itemsForDate.length !== 1 ? 's' : ''}</span>
+                    </div>
+                    <div>
+                        ${entriesHtml}
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function openEditBitacoraModal(bitId) {
+        const entry = bitacoraReports.find(b => b.id === bitId);
+        if (!entry) return;
+
+        editingBitacoraId = bitId;
+        document.getElementById('edit-bitacora-fecha').value = entry.dateISO;
+        document.getElementById('edit-bitacora-turno').value = String(entry.turno);
+        document.getElementById('edit-bitacora-reporta').value = entry.reporta;
+        document.getElementById('edit-bitacora-linea').value = entry.linea;
+        document.getElementById('edit-bitacora-reporte').value = entry.reporte;
+
+        document.getElementById('edit-bitacora-modal').style.display = 'flex';
+    }
+
+    function closeEditBitacoraModal() {
+        document.getElementById('edit-bitacora-modal').style.display = 'none';
+        editingBitacoraId = null;
+    }
+
+    async function saveEditedBitacoraReport(event) {
+        event.preventDefault();
+        if (!editingBitacoraId) return;
+
+        try {
+            await updateDoc(doc(db, 'bitacora_reports', editingBitacoraId), {
+                dateISO: document.getElementById('edit-bitacora-fecha').value,
+                turno: document.getElementById('edit-bitacora-turno').value,
+                reporta: document.getElementById('edit-bitacora-reporta').value.trim(),
+                linea: document.getElementById('edit-bitacora-linea').value.trim(),
+                reporte: document.getElementById('edit-bitacora-reporte').value.trim()
+            });
+            closeEditBitacoraModal();
+        } catch (err) {
+            alert("❌ Error al actualizar el reporte en la nube.");
+        }
+    }
+
+    async function deleteBitacoraReport(bitId) {
+        if (confirm("¿Eliminar este reporte de la bitácora?")) {
+            await deleteDoc(doc(db, 'bitacora_reports', bitId));
+        }
+    }
+
+    function exportBitacoraExcel() {
+        if (bitacoraReports.length === 0) {
+            alert("No hay reportes en la bitácora para exportar.");
+            return;
+        }
+
+        let csvContent = "\uFEFF";
+        csvContent += "FECHA;HORA;TURNO;LINEA;QUIEN REPORTA;REPORTE DE TURNO\n";
+
+        const sorted = [...bitacoraReports].sort((a, b) => {
+            if (a.dateISO !== b.dateISO) return b.dateISO.localeCompare(a.dateISO);
+            return (parseInt(a.turno, 10) || 99) - (parseInt(b.turno, 10) || 99);
+        });
+
+        sorted.forEach(r => {
+            const cleanReport = (r.reporte || '').replace(/[\r\n]+/g, ' ').replace(/"/g, '""');
+            const cols = [
+                `"${formatDisplayDate(r.dateISO)}"`,
+                `"${(r.timeStr || '').replace(/"/g, '""')}"`,
+                `"Turno ${r.turno}"`,
+                `"${(r.linea || '').replace(/"/g, '""')}"`,
+                `"${(r.reporta || '').replace(/"/g, '""')}"`,
+                `"${cleanReport}"`
+            ];
+            csvContent += cols.join(";") + "\n";
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute("download", `Bitacora_Turnos_Mantenimiento_Bellota.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    function printBitacora() {
+        if (bitacoraReports.length === 0) {
+            alert("No hay reportes en la bitácora para imprimir.");
+            return;
+        }
+
+        const printWin = window.open('', '_blank');
+        const dateStr = new Date().toLocaleDateString();
+
+        const groupsMap = new Map();
+        bitacoraReports.forEach(item => {
+            if (!groupsMap.has(item.dateISO)) groupsMap.set(item.dateISO, []);
+            groupsMap.get(item.dateISO).push(item);
+        });
+
+        const sortedDates = Array.from(groupsMap.keys()).sort((a, b) => b.localeCompare(a));
+        let rowsHtml = '';
+
+        sortedDates.forEach(dKey => {
+            const list = groupsMap.get(dKey).sort((a, b) => (parseInt(a.turno, 10) || 99) - (parseInt(b.turno, 10) || 99));
+            rowsHtml += `
+                <tr>
+                    <td colspan="4" style="border:1px solid #000; background-color:#e2e8f0; padding:7px 8px; font-weight:bold;">
+                        FECHA: ${formatDisplayDate(dKey)} (${list.length} reporte${list.length !== 1 ? 's' : ''})
+                    </td>
+                </tr>
+            `;
+            list.forEach(r => {
+                rowsHtml += `
+                    <tr>
+                        <td style="border:1px solid #000; padding:7px; text-align:center; font-weight:bold;">Turno ${r.turno}</td>
+                        <td style="border:1px solid #000; padding:7px; font-weight:bold;">${r.linea}</td>
+                        <td style="border:1px solid #000; padding:7px;">${r.reporta}</td>
+                        <td style="border:1px solid #000; padding:7px; white-space:pre-line;">${r.reporte}</td>
+                    </tr>
+                `;
+            });
+        });
+
+        printWin.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Bitácora de Turnos - Mantenimiento Bellota</title>
+                <style>
+                    body { font-family: sans-serif; margin: 20px; }
+                    h2 { color: #e30613; margin-bottom: 5px; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+                    th { background-color: #00a2e8; color: #000; padding: 9px; border: 1px solid #000; text-align: center; font-size: 13px; }
+                    td { font-size: 12px; vertical-align: top; }
+                </style>
+            </head>
+            <body>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h2>BELLOTA - BITÁCORA DE MANTENIMIENTO POR TURNO</h2>
+                    <span>Fecha impresión: ${dateStr}</span>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:75px;">TURNO</th>
+                            <th style="width:130px;">LINEA</th>
+                            <th style="width:140px;">REPORTA</th>
+                            <th>REPORTE DE TURNO</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml}
+                    </tbody>
+                </table>
+                <script>
+                    window.onload = function() { window.print(); window.close(); }
+                <\/script>
+            </body>
+            </html>
+        `);
+        printWin.document.close();
+    }
+
+    /* -------------------------------------------------------------
+       MANTENIMIENTO LARGO (FIN DE AÑO / PARADAS AGRUPADO POR LÍNEA)
+    ------------------------------------------------------------- */
+    function normalizeLineKey(str) {
+        return (str || '')
+            .trim()
+            .toUpperCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function getSortedGroupedLongActivities(list) {
+        const groupsMap = new Map();
+
+        list.forEach(item => {
+            const key = normalizeLineKey(item.linea);
+            if (!groupsMap.has(key)) {
+                groupsMap.set(key, {
+                    key: key,
+                    displayName: item.linea.trim(),
+                    items: []
+                });
+            }
+            groupsMap.get(key).items.push(item);
+        });
+
+        const sortedGroups = Array.from(groupsMap.values()).sort((a, b) =>
+            a.key.localeCompare(b.key, 'es')
+        );
+
+        return sortedGroups;
+    }
+
+    function updateLongLineasDatalist() {
+        const datalist = document.getElementById('long-lineas-datalist');
+        if (!datalist) return;
+
+        const uniqueLines = new Map();
+        longMaintenanceActivities.forEach(item => {
+            const key = normalizeLineKey(item.linea);
+            if (key && !uniqueLines.has(key)) {
+                uniqueLines.set(key, item.linea.trim());
+            }
+        });
+
+        datalist.innerHTML = '';
+        Array.from(uniqueLines.values())
+            .sort((a, b) => a.localeCompare(b, 'es'))
+            .forEach(lineName => {
+                const opt = document.createElement('option');
+                opt.value = lineName;
+                datalist.appendChild(opt);
+            });
+    }
+
+    async function addLongMaintenanceActivity(event) {
+        event.preventDefault();
+
+        const lineaRaw = document.getElementById('long-linea').value.trim();
+        const maquina = document.getElementById('long-maquina').value.trim();
+        const actividad = document.getElementById('long-actividad').value.trim();
+        const repuesto = document.getElementById('long-repuesto').value.trim();
+
+        const normKey = normalizeLineKey(lineaRaw);
+        const existingMatch = longMaintenanceActivities.find(x => normalizeLineKey(x.linea) === normKey);
+        const finalLinea = existingMatch ? existingMatch.linea.trim() : lineaRaw;
+
+        const newId = 'long_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const newItem = {
+            id: newId,
+            linea: finalLinea,
+            maquina: maquina,
+            actividad: actividad,
+            repuesto: repuesto
+        };
+
+        await setDoc(doc(db, 'long_maintenance', newId), newItem);
+
+        document.getElementById('long-maquina').value = '';
+        document.getElementById('long-actividad').value = '';
+        document.getElementById('long-repuesto').value = '';
+    }
+
+    function parseExcelClipboardRows(rawText) {
+        const rows = [];
+        let currentRow = [];
+        let currentCell = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < rawText.length; i++) {
+            const char = rawText[i];
+            const nextChar = rawText[i + 1];
+
+            if (inQuotes) {
+                if (char === '"' && nextChar === '"') {
+                    currentCell += '"';
+                    i++;
+                } else if (char === '"') {
+                    inQuotes = false;
+                } else {
+                    currentCell += char;
+                }
+            } else {
+                if (char === '"') {
+                    inQuotes = true;
+                } else if (char === '\t') {
+                    currentRow.push(currentCell.trim());
+                    currentCell = '';
+                } else if (char === '\r' && nextChar === '\n') {
+                    currentRow.push(currentCell.trim());
+                    rows.push(currentRow);
+                    currentRow = [];
+                    currentCell = '';
+                    i++;
+                } else if (char === '\n' || char === '\r') {
+                    currentRow.push(currentCell.trim());
+                    rows.push(currentRow);
+                    currentRow = [];
+                    currentCell = '';
+                } else {
+                    currentCell += char;
+                }
+            }
+        }
+
+        if (currentCell.length > 0 || currentRow.length > 0) {
+            currentRow.push(currentCell.trim());
+            rows.push(currentRow);
+        }
+
+        return rows
+            .map(row => {
+                if (row.length === 1 && row[0].includes(';')) {
+                    return row[0].split(';').map(c => c.trim());
+                }
+                return row;
+            })
+            .filter(r => r.some(cell => cell !== ''));
+    }
+
+    async function addBulkLongMaintenance() {
+        const textarea = document.getElementById('long-bulk-input');
+        const rawText = textarea.value;
+
+        if (!rawText || !rawText.trim()) {
+            alert("Pega primero las filas copiadas desde Excel en el cuadro de texto.");
+            return;
+        }
+
+        const parsedRows = parseExcelClipboardRows(rawText);
+        if (parsedRows.length === 0) {
+            alert("No se detectaron filas válidas para cargar.");
+            return;
+        }
+
+        const canonicalLineMap = new Map();
+        longMaintenanceActivities.forEach(item => {
+            const k = normalizeLineKey(item.linea);
+            if (k && !canonicalLineMap.has(k)) {
+                canonicalLineMap.set(k, item.linea.trim());
+            }
+        });
+
+        let itemsToSave = [];
+        let skippedRows = [];
+        const baseTime = Date.now();
+
+        parsedRows.forEach((cols, idx) => {
+            const c0 = (cols[0] || '').trim();
+            const c1 = (cols[1] || '').trim();
+            const c2 = (cols[2] || '').trim();
+            const c3 = (cols[3] || '').trim();
+
+            if (
+                idx === 0 &&
+                normalizeLineKey(c0) === 'LINEA' &&
+                normalizeLineKey(c1) === 'MAQUINA' &&
+                normalizeLineKey(c2) === 'ACTIVIDAD'
+            ) {
+                return;
+            }
+
+            if (!c0 || !c1 || !c2) {
+                skippedRows.push(idx + 1);
+                return;
+            }
+
+            const normKey = normalizeLineKey(c0);
+            if (!canonicalLineMap.has(normKey)) {
+                canonicalLineMap.set(normKey, c0);
+            }
+            const finalLinea = canonicalLineMap.get(normKey);
+
+            const id = `long_${baseTime}_${idx}_${Math.random().toString(36).slice(2, 5)}`;
+            itemsToSave.push({
+                id,
+                linea: finalLinea,
+                maquina: c1,
+                actividad: c2,
+                repuesto: c3
+            });
+        });
+
+        if (itemsToSave.length > 0) {
+            const batch = writeBatch(db);
+            itemsToSave.forEach(item => {
+                batch.set(doc(db, 'long_maintenance', item.id), item);
+            });
+            await batch.commit();
+            textarea.value = '';
+        }
+
+        if (skippedRows.length > 0) {
+            alert(
+                `✅ Se agregaron ${itemsToSave.length} actividad(es) agrupadas por línea.\n\n` +
+                `⚠️ Se omitieron ${skippedRows.length} fila(s) (fila #${skippedRows.join(', #')}) porque faltaba Línea, Máquina o Actividad.`
+            );
+        } else {
+            alert(`✅ Se agregaron ${itemsToSave.length} actividad(es) exitosamente y quedaron agrupadas por línea.`);
+        }
+    }
+
+    function renderLongMaintenanceTable() {
+        updateLongLineasDatalist();
+
+        const tbody = document.getElementById('long-maintenance-table-body');
+        const countLbl = document.getElementById('long-total-count-lbl');
+        const searchInput = document.getElementById('long-search-input');
+        const query = searchInput ? searchInput.value.toLowerCase().trim() : '';
+
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        const totalAll = longMaintenanceActivities.length;
+        if (countLbl) {
+            countLbl.innerText = `${totalAll} actividad${totalAll !== 1 ? 'es' : ''}`;
+        }
+
+        const filtered = longMaintenanceActivities.filter(item =>
+            item.linea.toLowerCase().includes(query) ||
+            item.maquina.toLowerCase().includes(query) ||
+            item.actividad.toLowerCase().includes(query) ||
+            (item.repuesto && item.repuesto.toLowerCase().includes(query))
+        );
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:15px;">No hay actividades programadas para mantenimiento largo.</td></tr>`;
+            return;
+        }
+
+        const grouped = getSortedGroupedLongActivities(filtered);
+
+        grouped.forEach(group => {
+            tbody.innerHTML += `
+                <tr class="line-group-header">
+                    <td colspan="5">🏭 LÍNEA: ${group.displayName} (${group.items.length} actividad${group.items.length !== 1 ? 'es' : ''})</td>
+                </tr>
+            `;
+
+            group.items.forEach(item => {
+                const repuestoDisplay = item.repuesto
+                    ? `<span style="font-weight:600; color:#0f172a;">${item.repuesto}</span>`
+                    : `<span style="color:#94a3b8; font-style:italic; font-size:11px;">No requiere</span>`;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="font-weight:bold; color:var(--bellota-red);">${item.linea}</td>
+                        <td style="font-weight:600;">${item.maquina}</td>
+                        <td>${item.actividad}</td>
+                        <td>${repuestoDisplay}</td>
+                        <td style="text-align:center; white-space:nowrap;">
+                            <button class="btn-secondary" style="padding:3px 6px; font-size:11px; border-radius:4px; margin-right:3px;" title="Editar" onclick="openEditLongModal('${item.id}')">✏️</button>
+                            <button class="btn-danger" style="padding:3px 6px; font-size:11px; border-radius:4px;" title="Eliminar" onclick="deleteLongMaintenanceActivity('${item.id}')">✕</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        });
+    }
+
+    function openEditLongModal(longId) {
+        const item = longMaintenanceActivities.find(x => x.id === longId);
+        if (!item) return;
+
+        editingLongId = longId;
+        document.getElementById('edit-long-linea').value = item.linea;
+        document.getElementById('edit-long-maquina').value = item.maquina;
+        document.getElementById('edit-long-actividad').value = item.actividad;
+        document.getElementById('edit-long-repuesto').value = item.repuesto || '';
+
+        document.getElementById('edit-long-modal').style.display = 'flex';
+    }
+
+    function closeEditLongModal() {
+        document.getElementById('edit-long-modal').style.display = 'none';
+        editingLongId = null;
+    }
+
+    async function saveEditedLongMaintenance(event) {
+        event.preventDefault();
+        if (!editingLongId) return;
+
+        const lineaRaw = document.getElementById('edit-long-linea').value.trim();
+        const maquina = document.getElementById('edit-long-maquina').value.trim();
+        const actividad = document.getElementById('edit-long-actividad').value.trim();
+        const repuesto = document.getElementById('edit-long-repuesto').value.trim();
+
+        const normKey = normalizeLineKey(lineaRaw);
+        const existingMatch = longMaintenanceActivities.find(x => x.id !== editingLongId && normalizeLineKey(x.linea) === normKey);
+        const finalLinea = existingMatch ? existingMatch.linea.trim() : lineaRaw;
+
+        await updateDoc(doc(db, 'long_maintenance', editingLongId), {
+            linea: finalLinea,
+            maquina: maquina,
+            actividad: actividad,
+            repuesto: repuesto
+        });
+
+        closeEditLongModal();
+    }
+
+    async function deleteLongMaintenanceActivity(longId) {
+        if (confirm("¿Eliminar esta actividad del mantenimiento largo?")) {
+            await deleteDoc(doc(db, 'long_maintenance', longId));
+        }
+    }
+
+    function exportLongMaintenanceToCSV(dataList, filename) {
+        let csvContent = "\uFEFF";
+        csvContent += "LINEA;MAQUINA;ACTIVIDAD;REPUESTO REQUERIDO\n";
+
+        const grouped = getSortedGroupedLongActivities(dataList);
+        grouped.forEach(group => {
+            group.items.forEach(item => {
+                const cols = [
+                    `"${(item.linea || '').replace(/"/g, '""')}"`,
+                    `"${(item.maquina || '').replace(/"/g, '""')}"`,
+                    `"${(item.actividad || '').replace(/"/g, '""')}"`,
+                    `"${(item.repuesto || '').replace(/"/g, '""')}"`
+                ];
+                csvContent += cols.join(";") + "\n";
+            });
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute("download", `${filename}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    function exportLongMaintenanceExcel() {
+        if (longMaintenanceActivities.length === 0) {
+            alert("No hay actividades de mantenimiento largo registradas para exportar.");
+            return;
+        }
+        exportLongMaintenanceToCSV(longMaintenanceActivities, `Programacion_Mantenimiento_Largo_Bellota`);
+    }
+
+    function printLongMaintenanceSchedule() {
+        if (longMaintenanceActivities.length === 0) {
+            alert("No hay actividades registradas para imprimir.");
+            return;
+        }
+
+        const printWin = window.open('', '_blank');
+        const dateStr = new Date().toLocaleDateString();
+        const grouped = getSortedGroupedLongActivities(longMaintenanceActivities);
+
+        let rowsHtml = '';
+        grouped.forEach(group => {
+            rowsHtml += `
+                <tr>
+                    <td colspan="4" style="border:1px solid #000; background-color:#e2e8f0; padding:7px 8px; font-weight:bold; text-transform:uppercase;">
+                        LÍNEA: ${group.displayName} (${group.items.length} actividad${group.items.length !== 1 ? 'es' : ''})
+                    </td>
+                </tr>
+            `;
+            group.items.forEach(a => {
+                rowsHtml += `
+                    <tr>
+                        <td style="border:1px solid #000; padding:8px; font-weight:bold;">${a.linea}</td>
+                        <td style="border:1px solid #000; padding:8px;">${a.maquina}</td>
+                        <td style="border:1px solid #000; padding:8px;">${a.actividad}</td>
+                        <td style="border:1px solid #000; padding:8px;">${a.repuesto || 'No requiere'}</td>
+                    </tr>
+                `;
+            });
+        });
+
+        printWin.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Programación de Mantenimiento Largo Bellota</title>
+                <style>
+                    body { font-family: sans-serif; margin: 20px; }
+                    h2 { color: #e30613; margin-bottom: 5px; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+                    th { background-color: #00a2e8; color: #000; padding: 10px; border: 1px solid #000; text-align: center; font-size: 14px; }
+                    td { font-size: 13px; }
+                </style>
+            </head>
+            <body>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h2>BELLOTA - PROGRAMACIÓN MANTENIMIENTO LARGO</h2>
+                    <span>Fecha impresión: ${dateStr}</span>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>LINEA</th>
+                            <th>MAQUINA</th>
+                            <th>ACTIVIDAD</th>
+                            <th>REPUESTO REQUERIDO</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml}
+                    </tbody>
+                </table>
+                <br><br>
+                <div style="display:flex; justify-content:space-around; margin-top:40px;">
+                    <div>___________________________<br>Firma Supervisor Mantenimiento</div>
+                    <div>___________________________<br>Firma Planeación / Almacén</div>
+                </div>
+                <script>
+                    window.onload = function() { window.print(); window.close(); }
+                <\/script>
+            </body>
+            </html>
+        `);
+        printWin.document.close();
+    }
+
+    async function archiveCurrentLongMaintenance() {
+        if (longMaintenanceActivities.length === 0) {
+            alert("No hay actividades en mantenimiento largo para archivar.");
+            return;
+        }
+
+        const label = prompt("Nombre para archivar este mantenimiento largo (Ej: Parada Fin de Año 2026):", `Parada ${new Date().toLocaleDateString()}`);
+        if (!label) return;
+
+        const archId = 'long_arch_' + Date.now();
+        const record = {
+            id: archId,
+            label: label,
+            dateArchived: new Date().toLocaleDateString(),
+            createdAt: Date.now(),
+            activities: [...longMaintenanceActivities]
+        };
+
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'long_archived', archId), record);
+        longMaintenanceActivities.forEach(item => {
+            batch.delete(doc(db, 'long_maintenance', item.id));
+        });
+        await batch.commit();
+
+        alert(`🔒 El mantenimiento largo "${label}" ha sido archivado con éxito.`);
+    }
+
+    function renderLongArchived() {
+        const container = document.getElementById('long-archived-container');
+        const countBadge = document.getElementById('long-archived-count-badge');
+        if (countBadge) countBadge.innerText = archivedLongMaintenances.length;
+        if (!container) return;
+
+        container.innerHTML = '';
+
+        if (archivedLongMaintenances.length === 0) {
+            container.innerHTML = `<p style="text-align:center; color:#94a3b8; font-size:12px;">No hay mantenimientos largos archivados aún.</p>`;
+            return;
+        }
+
+        archivedLongMaintenances.forEach(item => {
+            container.innerHTML += `
+                <div style="background:#f1f5f9; border:1px solid #e2e8f0; border-radius:8px; padding:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <strong style="color:var(--bellota-red); font-size:13px;">🏭 ${item.label}</strong><br>
+                        <span style="font-size:11px; color:#64748b;">Archivado el: ${item.dateArchived} | Registros: ${item.activities.length}</span>
+                    </div>
+                    <div style="display:flex; gap:4px;">
+                        <button class="btn-excel" style="padding:4px 8px; font-size:11px; border-radius:4px;" onclick="exportArchivedLongExcel('${item.id}')">📊 Excel</button>
+                        <button class="btn-danger" style="padding:4px 8px; font-size:11px; border-radius:4px;" onclick="deleteArchivedLong('${item.id}')">🗑️</button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function exportArchivedLongExcel(archId) {
+        const found = archivedLongMaintenances.find(x => x.id === archId);
+        if (found) {
+            exportLongMaintenanceToCSV(found.activities, `Mant_Largo_${found.label.replace(/[^a-zA-Z0-9]/g, '_')}`);
+        }
+    }
+
+    async function deleteArchivedLong(archId) {
+        if (confirm("¿Estás seguro de eliminar este mantenimiento largo archivado?")) {
+            await deleteDoc(doc(db, 'long_archived', archId));
+        }
+    }
+
+    /* -------------------------------------------------------------
+       RECORDATORIO DE ACTIVIDADES DIARIAS
+    ------------------------------------------------------------- */
+    function getDaysDifferenceFromToday(dateStr) {
+        if (!dateStr) return 999;
+        const todayStr = getTodayLocalISO();
+        const [y1, m1, d1] = todayStr.split('-').map(Number);
+        const [y2, m2, d2] = dateStr.split('-').map(Number);
+        const t1 = Date.UTC(y1, m1 - 1, d1);
+        const t2 = Date.UTC(y2, m2 - 1, d2);
+        return Math.round((t2 - t1) / 86400000);
+    }
+
+    function formatDisplayDate(dateStr) {
+        if (!dateStr || !dateStr.includes('-')) return dateStr || '';
+        const [y, m, d] = dateStr.split('-');
+        return `${d}/${m}/${y}`;
+    }
+
+    function updateDailyIconBadge() {
+        const badge = document.getElementById('daily-icon-badge');
+        if (!badge) return;
+
+        const pendingTasks = dailyTasks.filter(t => !t.completed);
+        const count = pendingTasks.length;
+
+        if (count > 0) {
+            badge.style.display = 'flex';
+            badge.innerText = count;
+        } else {
+            badge.style.display = 'none';
+        }
+    }
+
+    async function addDailyTask(event) {
+        event.preventDefault();
+
+        const dueDate = document.getElementById('daily-due-date').value;
+        const priority = document.getElementById('daily-priority').value;
+        const linea = document.getElementById('daily-linea').value.trim();
+        const responsable = document.getElementById('daily-responsable').value;
+        const actividad = document.getElementById('daily-actividad').value.trim();
+
+        const newId = 'daily_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const newTask = {
+            id: newId,
+            actividad: actividad,
+            dueDate: dueDate,
+            priority: priority,
+            linea: linea,
+            responsable: responsable,
+            completed: false,
+            completedDate: null
+        };
+
+        await setDoc(doc(db, 'daily_tasks', newId), newTask);
+
+        document.getElementById('daily-linea').value = '';
+        document.getElementById('daily-actividad').value = '';
+        document.getElementById('daily-responsable').value = '';
+        document.getElementById('daily-priority').value = 'NORMAL';
+        document.getElementById('daily-due-date').value = getTodayLocalISO();
+    }
+
+    async function toggleDailyTaskComplete(taskId) {
+        const task = dailyTasks.find(t => t.id === taskId);
+        if (!task) return;
+
+        const nextCompleted = !task.completed;
+        await updateDoc(doc(db, 'daily_tasks', taskId), {
+            completed: nextCompleted,
+            completedDate: nextCompleted ? new Date().toLocaleDateString() : null
+        });
+    }
+
+    async function deleteDailyTask(taskId) {
+        if (confirm("¿Eliminar esta actividad diaria?")) {
+            await deleteDoc(doc(db, 'daily_tasks', taskId));
+        }
+    }
+
+    function renderDailyTasks() {
+        updateDailyIconBadge();
+
+        const pendingContainer = document.getElementById('daily-pending-list');
+        const completedContainer = document.getElementById('daily-completed-list');
+        const pendingPill = document.getElementById('daily-pending-count-pill');
+        const completedCountSpan = document.getElementById('daily-completed-count');
+
+        if (!pendingContainer || !completedContainer) return;
+
+        const pending = dailyTasks.filter(t => !t.completed);
+        const completed = dailyTasks.filter(t => t.completed);
+
+        pendingPill.innerText = `${pending.length} pendiente${pending.length !== 1 ? 's' : ''}`;
+        completedCountSpan.innerText = completed.length;
+
+        pending.sort((a, b) => {
+            const diffA = getDaysDifferenceFromToday(a.dueDate);
+            const diffB = getDaysDifferenceFromToday(b.dueDate);
+            if (diffA !== diffB) return diffA - diffB;
+            if (a.priority === 'URGENTE' && b.priority !== 'URGENTE') return -1;
+            if (b.priority === 'URGENTE' && a.priority !== 'URGENTE') return 1;
+            return 0;
+        });
+
+        if (pending.length === 0) {
+            pendingContainer.innerHTML = `<p style="text-align:center; color:#64748b; font-size:12px; margin:8px 0;">✅ ¡Al día! No tienes actividades pendientes por vencer.</p>`;
+        } else {
+            pendingContainer.innerHTML = pending.map(t => {
+                const diff = getDaysDifferenceFromToday(t.dueDate);
+                let itemClass = 'normal-task';
+                let tagClass = 'tag-normal';
+                let statusText = `🔵 Vence: ${formatDisplayDate(t.dueDate)}`;
+
+                if (diff < 0) {
+                    const absDays = Math.abs(diff);
+                    itemClass = 'urgent';
+                    tagClass = 'tag-urgent';
+                    statusText = `🔴 VENCIDA (hace ${absDays} día${absDays > 1 ? 's' : ''} • ${formatDisplayDate(t.dueDate)})`;
+                } else if (diff === 0) {
+                    itemClass = 'urgent';
+                    tagClass = 'tag-urgent';
+                    statusText = `🔴 VENCE HOY (${formatDisplayDate(t.dueDate)})`;
+                } else if (diff === 1) {
+                    itemClass = 'upcoming';
+                    tagClass = 'tag-upcoming';
+                    statusText = `🟠 VENCE MAÑANA (${formatDisplayDate(t.dueDate)})`;
+                } else if (diff <= 3) {
+                    itemClass = 'upcoming';
+                    tagClass = 'tag-upcoming';
+                    statusText = `🟠 POR VENCER en ${diff} días (${formatDisplayDate(t.dueDate)})`;
+                }
+
+                if (t.priority === 'URGENTE' && itemClass === 'normal-task') {
+                    itemClass = 'upcoming';
+                }
+
+                const priorityBadge = t.priority === 'URGENTE'
+                    ? `<span style="background:#fee2e2; color:#b91c1c; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">URGENTE</span>`
+                    : '';
+
+                const metaParts = [];
+                if (t.linea) metaParts.push(`📍 <strong>${t.linea}</strong>`);
+                if (t.responsable) metaParts.push(`👷 ${t.responsable}`);
+
+                return `
+                    <div class="reminder-item ${itemClass}">
+                        <div class="reminder-header">
+                            <span class="reminder-tag ${tagClass}">${statusText}</span>
+                            ${priorityBadge}
+                        </div>
+                        <div style="font-size: 13px; font-weight: 600; color: var(--text);">
+                            ${t.actividad}
+                        </div>
+                        ${metaParts.length > 0 ? `<div style="font-size: 11px; color: #475569;">${metaParts.join(' • ')}</div>` : ''}
+                        <div class="reminder-actions">
+                            <button type="button" class="btn-mini btn-success" onclick="toggleDailyTaskComplete('${t.id}')">
+                                ✅ Marcar Ejecutada
+                            </button>
+                            <button type="button" class="btn-mini btn-danger" style="flex: 0 0 auto; padding: 6px 10px;" title="Eliminar" onclick="deleteDailyTask('${t.id}')">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        if (completed.length === 0) {
+            completedContainer.innerHTML = `<p style="text-align:center; color:#94a3b8; font-size:12px;">Aún no has marcado actividades como ejecutadas.</p>`;
+        } else {
+            completedContainer.innerHTML = completed.slice().reverse().map(t => `
+                <div style="background:#f1f5f9; border:1px solid #e2e8f0; border-left:4px solid var(--success); border-radius:8px; padding:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <div style="flex:1;">
+                        <span style="font-size:12px; text-decoration:line-through; color:#475569; font-weight:600;">${t.actividad}</span><br>
+                        <span style="font-size:11px; color:#15803d;">✅ Ejecutada el: ${t.completedDate || ''} ${t.responsable ? '• 👷 ' + t.responsable : ''}</span>
+                    </div>
+                    <div style="display:flex; gap:4px;">
+                        <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:11px; border-radius:4px;" title="Volver a pendiente" onclick="toggleDailyTaskComplete('${t.id}')">↩️</button>
+                        <button type="button" class="btn-danger" style="padding:4px 8px; font-size:11px; border-radius:4px;" title="Eliminar" onclick="deleteDailyTask('${t.id}')">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+
+    /* -------------------------------------------------------------
+       SISTEMA DE RECORDATORIOS DE MANTENIMIENTOS FIJOS PRÓXIMOS
+    ------------------------------------------------------------- */
+    function isWeekCompleted(item, weekNum) {
+        if (!item.completedWeeks) return false;
+        const key = `${getCurrentYear()}-S${weekNum}`;
+        return item.completedWeeks.includes(key);
+    }
+
+    function getUpcomingFixedReminders(lookaheadWeeks) {
+        const curWeek = getCurrentISOWeek();
+        let reminders = [];
+
+        fixedActivities.forEach(item => {
+            for (let offset = 0; offset <= lookaheadWeeks; offset++) {
+                const targetWeek = ((curWeek - 1 + offset) % 52) + 1;
+                if (isWeekScheduled(item, targetWeek) && !isWeekCompleted(item, targetWeek)) {
+                    reminders.push({
+                        item: item,
+                        targetWeek: targetWeek,
+                        offset: offset
+                    });
+                }
+            }
+        });
+
+        reminders.sort((a, b) => a.offset - b.offset);
+        return reminders;
+    }
+
+    function updateRemindersUI() {
+        const sel = document.getElementById('reminder-lookahead-select');
+        if (sel) {
+            reminderLookahead = parseInt(sel.value, 10);
+            localStorage.setItem('plant_reminder_lookahead', String(reminderLookahead));
+        }
+
+        const reminders = getUpcomingFixedReminders(reminderLookahead);
+        const count = reminders.length;
+
+        const menuPrevBadge = document.getElementById('menu-prev-badge');
+        const subFijosBadge = document.getElementById('sub-fijos-badge');
+        const dashCard = document.getElementById('dashboard-reminders-card');
+        const dashCount = document.getElementById('dash-reminder-count');
+
+        if (count > 0) {
+            if (menuPrevBadge) {
+                menuPrevBadge.style.display = 'inline-flex';
+                menuPrevBadge.innerText = `🔔 ${count} próximo${count > 1 ? 's' : ''}`;
+            }
+            if (subFijosBadge) {
+                subFijosBadge.style.display = 'inline-flex';
+                subFijosBadge.innerText = `🔔 ${count} próximo${count > 1 ? 's' : ''}`;
+            }
+            if (dashCard) dashCard.style.display = 'block';
+            if (dashCount) dashCount.innerText = `${count} pendiente${count > 1 ? 's' : ''}`;
+        } else {
+            if (menuPrevBadge) menuPrevBadge.style.display = 'none';
+            if (subFijosBadge) subFijosBadge.style.display = 'none';
+            if (dashCard) dashCard.style.display = 'none';
+        }
+
+        const dashList = document.getElementById('dashboard-reminders-list');
+        if (dashList) {
+            dashList.innerHTML = reminders.slice(0, 3).map(r => renderReminderCardHTML(r, true)).join('');
+        }
+
+        const fijosContainer = document.getElementById('fijos-reminders-container');
+        if (fijosContainer) {
+            if (count === 0) {
+                fijosContainer.innerHTML = `<p style="text-align:center; color:#64748b; font-size:12px; margin:8px 0;">✅ No tienes mantenimientos fijos pendientes en este rango de semanas.</p>`;
+            } else {
+                fijosContainer.innerHTML = reminders.map(r => renderReminderCardHTML(r, false)).join('');
+            }
+        }
+    }
+
+    function renderReminderCardHTML(rem, compact) {
+        const isUrgent = rem.offset === 0;
+        const whenText = rem.offset === 0
+            ? `¡ESTA SEMANA! (S${rem.targetWeek})`
+            : (rem.offset === 1 ? `En 1 semana (S${rem.targetWeek})` : `En ${rem.offset} semanas (S${rem.targetWeek})`);
+
+        const respLabel = rem.item.responsable ? `👷 ${rem.item.responsable}` : '👷 Sin asignar';
+
+        return `
+            <div class="reminder-item ${isUrgent ? 'urgent' : 'upcoming'}">
+                <div class="reminder-header">
+                    <span class="reminder-tag ${isUrgent ? 'tag-urgent' : 'tag-upcoming'}">
+                        ${isUrgent ? '🔴' : '🟠'} ${whenText}
+                    </span>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <span style="font-size: 11px; color: #64748b; font-weight: 600;">${rem.item.frequencyLabel}</span>
+                        ${!compact ? `<button type="button" onclick="openEditFixedModal('${rem.item.id}')" title="Modificar actividad o tiempo" style="background:#e2e8f0; border:none; border-radius:4px; padding:2px 6px; font-size:11px; cursor:pointer;">✏️</button>` : ''}
+                    </div>
+                </div>
+                <div style="font-size: 13px; color: var(--text);">
+                    <strong style="color: var(--bellota-red);">${rem.item.linea}</strong> • <strong>${rem.item.maquina}</strong><br>
+                    <span>${rem.item.actividad}</span>
+                </div>
+                <div style="font-size: 11px; color: #475569;">${respLabel}</div>
+                ${!compact ? `
+                <div class="reminder-actions">
+                    <button type="button" class="btn-mini btn-bellota" onclick="openSendToWeeklyModal('${rem.item.id}', ${rem.targetWeek})">
+                        📅 Pasar a Semanal
+                    </button>
+                    <button type="button" class="btn-mini btn-success" onclick="markFixedWeekDone('${rem.item.id}', ${rem.targetWeek})">
+                        ✅ Marcar Realizado
+                    </button>
+                </div>` : ''}
+            </div>
+        `;
+    }
+
+    async function markFixedWeekDone(fixId, weekNum) {
+        const item = fixedActivities.find(f => f.id === fixId);
+        if (!item) return;
+
+        const completed = item.completedWeeks ? [...item.completedWeeks] : [];
+        const key = `${getCurrentYear()}-S${weekNum}`;
+        if (!completed.includes(key)) {
+            completed.push(key);
+        }
+
+        await updateDoc(doc(db, 'fixed_activities', fixId), { completedWeeks: completed });
+    }
+
+    function openSendToWeeklyModal(fixId, targetWeek) {
+        const item = fixedActivities.find(f => f.id === fixId);
+        if (!item) return;
+
+        pendingSendFixed = { item, targetWeek };
+        document.getElementById('send-weekly-desc').innerHTML = `
+            <strong>Línea:</strong> ${item.linea}<br>
+            <strong>Máquina:</strong> ${item.maquina}<br>
+            <strong>Actividad:</strong> ${item.actividad}<br>
+            <strong>Responsable:</strong> ${item.responsable || 'Sin asignar'}
+        `;
+        document.getElementById('send-weekly-modal').style.display = 'flex';
+    }
+
+    function closeSendWeeklyModal() {
+        document.getElementById('send-weekly-modal').style.display = 'none';
+        pendingSendFixed = null;
+    }
+
+    async function confirmSendToWeekly() {
+        if (!pendingSendFixed) return;
+        const { item } = pendingSendFixed;
+        const selectedDay = document.getElementById('send-weekly-day').value;
+
+        const newId = 'act_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        await setDoc(doc(db, 'weekly_activities', newId), {
+            id: newId,
+            dia: selectedDay,
+            linea: item.linea,
+            maquina: item.maquina,
+            actividad: item.actividad,
+            responsable: item.responsable || ''
+        });
+
+        closeSendWeeklyModal();
+        alert(`✅ Actividad enviada a Mantenimiento Semanal para el día ${selectedDay}.`);
+    }
+
+    /* -------------------------------------------------------------
+       LÓGICA MOTORES (CON COMPRESIÓN DE FOTO PARA NUBE)
+    ------------------------------------------------------------- */
+    function generateAutoTag() {
+        const lineaVal = document.getElementById('linea').value.trim();
+        const maquinaVal = document.getElementById('maquina').value.trim();
+        const tagInput = document.getElementById('tag');
+
+        if (!lineaVal && !maquinaVal) {
+            tagInput.value = '';
+            return;
+        }
+
+        const cleanLinea = lineaVal.replace(/[^a-zA-Z0-9]/g, '').substring(0, 4).toUpperCase() || 'GEN';
+        const cleanMaquina = maquinaVal.replace(/[^a-zA-Z0-9]/g, '').substring(0, 4).toUpperCase() || 'MTR';
+        const nextNumber = String(motors.length + 1).padStart(3, '0');
+
+        tagInput.value = `MOT-${cleanLinea}-${cleanMaquina}-${nextNumber}`;
+    }
+
+    function toggleForm() {
+        const form = document.getElementById('form-card');
+        form.style.display = (form.style.display === 'none' || form.style.display === '') ? 'block' : 'none';
+        if (form.style.display === 'block') {
+            generateAutoTag();
+        }
+    }
+
+    function compressImageFile(file, maxDimension = 700, quality = 0.72) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    let width = img.width;
+                    let height = img.height;
+                    if (width > maxDimension || height > maxDimension) {
+                        if (width > height) {
+                            height = Math.round((height * maxDimension) / width);
+                            width = maxDimension;
+                        } else {
+                            width = Math.round((width * maxDimension) / height);
+                            height = maxDimension;
+                        }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    resolve(canvas.toDataURL('image/jpeg', quality));
+                };
+                img.onerror = () => resolve('');
+                img.src = e.target.result;
+            };
+            reader.onerror = () => resolve('');
+            reader.readAsDataURL(file);
+        });
+    }
+
+    async function saveMotor(event) {
+        event.preventDefault();
+        const btn = document.getElementById('btn-save-motor');
+        btn.disabled = true;
+        btn.innerText = "⏳ Subiendo a la nube...";
+
+        try {
+            let tag = document.getElementById('tag').value.trim();
+            if (!tag) {
+                generateAutoTag();
+                tag = document.getElementById('tag').value.trim();
+            }
+
+            const fileInput = document.getElementById('foto-input');
+            const file = fileInput.files[0];
+            let photoBase64 = '';
+
+            if (file) {
+                photoBase64 = await compressImageFile(file);
+            }
+
+            const newId = 'mot_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const newMotor = {
+                id: newId,
+                tag: tag,
+                marca: document.getElementById('marca').value.trim(),
+                linea: document.getElementById('linea').value.trim(),
+                maquina: document.getElementById('maquina').value.trim(),
+                potencia: document.getElementById('potencia').value.trim(),
+                rpm: document.getElementById('rpm').value.trim(),
+                voltaje: document.getElementById('voltaje').value.trim(),
+                corriente: document.getElementById('corriente').value.trim(),
+                carcasa: document.getElementById('carcasa').value.trim(),
+                foto: photoBase64,
+                status: 'ACTIVO',
+                repairCount: 0,
+                repairHistory: [],
+                createdAt: Date.now()
+            };
+
+            await setDoc(doc(db, 'motors', newId), newMotor);
+
+            document.getElementById('motor-form').reset();
+            toggleForm();
+            alert(`✅ Motor registrado en la nube con TAG: ${tag}`);
+        } catch (err) {
+            alert("❌ Error al guardar el motor en la nube.");
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "💾 Guardar Motor";
+        }
+    }
+
+    function renderMotors() {
+        const container = document.getElementById('motors-list');
+        const query = document.getElementById('search-input').value.toLowerCase();
+        container.innerHTML = '';
+
+        const filtered = motors.filter(m => 
+            (m.tag || '').toLowerCase().includes(query) ||
+            (m.linea || '').toLowerCase().includes(query) ||
+            (m.maquina || '').toLowerCase().includes(query) ||
+            (m.marca || '').toLowerCase().includes(query)
+        );
+
+        if (filtered.length === 0) {
+            container.innerHTML = `<p style="text-align:center; color:#94a3b8; font-size:13px;">No hay motores guardados.</p>`;
+            return;
+        }
+
+        filtered.forEach(m => {
+            const isBaja = m.status === 'DADO_BAJA';
+            const imgSrc = m.foto || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23e2e8f0"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="40">⚙️</text></svg>';
+
+            container.innerHTML += `
+                <div class="motor-card ${isBaja ? 'baja' : ''}" onclick="openDetail('${m.id}')">
+                    <img src="${imgSrc}" class="motor-img-thumb" alt="Motor">
+                    <div style="flex: 1;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <strong style="font-size:15px; color:var(--text);">${m.tag}</strong>
+                            <span class="badge ${isBaja ? 'badge-baja' : 'badge-activo'}">${isBaja ? 'DADO DE BAJA' : 'ACTIVO'}</span>
+                        </div>
+                        <div style="font-size:12px; color:#475569; margin-top:2px;">
+                            📍 <strong>${m.linea}</strong> - ${m.maquina}<br>
+                            🏷️ Marca: ${m.marca} | ⚡ ${m.potencia || 'N/A'}
+                        </div>
+                        <div style="font-size:11px; color:#64748b; margin-top:4px;">
+                            🛠️ Reparaciones: <strong>${m.repairCount || 0}</strong>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function openDetail(motorId) {
+        currentMotorId = motorId;
+        const motor = motors.find(m => m.id === motorId);
+        if (!motor) return;
+
+        const isBaja = motor.status === 'DADO_BAJA';
+
+        const historyList = (motor.repairHistory && motor.repairHistory.length > 0)
+            ? motor.repairHistory.slice().reverse().map((h, revIdx) => {
+                const realIdx = motor.repairHistory.length - 1 - revIdx;
+                return `
+                    <div style="background:#ffffff; border:1px solid #e2e8f0; border-left:3px solid var(--bellota-red); padding:8px 10px; border-radius:6px; margin-bottom:6px; font-size:12px; display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div style="flex:1;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+                                <strong style="color:var(--bellota-red);">🛠️ Reparación / Mantenimiento</strong>
+                                <span style="color:#64748b; font-size:11px; margin-right:8px;">📅 ${h.date}</span>
+                            </div>
+                            <span style="color:#334155;">${h.note}</span>
+                        </div>
+                        <button class="btn-danger" style="padding:2px 6px; font-size:10px; width:auto; border-radius:4px; margin-left:6px;" onclick="deleteRepairEntry('${motor.id}', ${realIdx})">✕</button>
+                    </div>
+                `;
+            }).join('')
+            : `<p style="color:#94a3b8; font-size:12px; text-align:center; font-style:italic; margin:8px 0;">No se han registrado reparaciones para este motor.</p>`;
+
+        const modalBody = document.getElementById('modal-body');
+        modalBody.innerHTML = `
+            <div style="text-align: center;">
+                ${motor.foto ? `<img src="${motor.foto}" style="max-width:100%; height:180px; object-fit:cover; border-radius:10px; margin-bottom:10px;">` : ''}
+                <br>
+                <span class="badge ${isBaja ? 'badge-baja' : 'badge-activo'}">${isBaja ? 'DADO DE BAJA' : 'ACTIVO EN PLANTA'}</span>
+            </div>
+
+            <div style="background-color:#f1f5f9; padding:12px; border-radius:8px; margin:12px 0; font-size:13px;">
+                <p style="margin:4px 0;">📍 <strong>Ubicación:</strong> Línea ${motor.linea} / ${motor.maquina}</p>
+                <p style="margin:4px 0;">🏷️ <strong>Marca:</strong> ${motor.marca} | <strong>Carcasa:</strong> ${motor.carcasa || 'N/A'}</p>
+                <p style="margin:4px 0;">⚡ <strong>Potencia:</strong> ${motor.potencia || 'N/A'} | <strong>RPM:</strong> ${motor.rpm || 'N/A'}</p>
+                <p style="margin:4px 0;">🔌 <strong>Voltaje:</strong> ${motor.voltaje || 'N/A'} | <strong>Corriente:</strong> ${motor.corriente || 'N/A'}</p>
+            </div>
+
+            <div style="background-color:#f8fafc; padding:12px; border-radius:10px; border:1px solid #e2e8f0; margin-bottom:12px;">
+                <label style="color:var(--bellota-red); margin-bottom:8px; display:block; font-size:13px;">
+                    📋 Historial de Reparaciones (${motor.repairCount || 0}):
+                </label>
+                <div style="max-height:160px; overflow-y:auto; padding-right:4px;">
+                    ${historyList}
+                </div>
+            </div>
+
+            <div style="text-align:center; background:#fafafa; padding:12px; border-radius:10px; border:1px solid #e2e8f0;">
+                <label>Código QR Identificador:</label>
+                <div id="qr-code-container"></div>
+                <button class="btn btn-outline" style="padding:6px 12px; font-size:12px; margin-top:6px;" onclick="downloadQRWithDetails('${motor.id}')">
+                    📥 Descargar ETIQUETA QR (con TAG y Línea)
+                </button>
+            </div>
+
+            <hr style="border:0; border-top:1px solid #e2e8f0; margin:15px 0;">
+
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                <button class="btn btn-bellota" onclick="addRepair('${motor.id}')" ${isBaja ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}>
+                    🛠️ Registrar Nueva Reparación (+1)
+                </button>
+                
+                ${!isBaja ? `
+                    <button class="btn btn-secondary" onclick="decommissionMotor('${motor.id}')">
+                        🚫 Dar de Baja Motor
+                    </button>
+                ` : `
+                    <p style="color:var(--danger); font-size:12px; text-align:center; font-weight:bold; margin:4px 0;">
+                        ⚠️ Este motor está dado de baja.
+                    </p>
+                `}
+
+                <button class="btn btn-danger" style="margin-top:4px;" onclick="deleteMotor('${motor.id}')">
+                    🗑️ Eliminar Motor (Error de Registro)
+                </button>
+            </div>
+        `;
+
+        document.getElementById('modal-title').innerText = `Hoja de Vida: ${motor.tag}`;
+        document.getElementById('detail-modal').style.display = 'flex';
+
+        document.getElementById('qr-code-container').innerHTML = '';
+        new QRCode(document.getElementById('qr-code-container'), {
+            text: motor.tag,
+            width: 140,
+            height: 140
+        });
+    }
+
+    function closeModal() {
+        document.getElementById('detail-modal').style.display = 'none';
+        currentMotorId = null;
+    }
+
+    async function deleteRepairEntry(motorId, index) {
+        const motor = motors.find(m => m.id === motorId);
+        if (!motor) return;
+
+        if (confirm("¿Estás seguro de ELIMINAR esta entrada del historial?")) {
+            const updatedHistory = [...(motor.repairHistory || [])];
+            updatedHistory.splice(index, 1);
+            await updateDoc(doc(db, 'motors', motorId), {
+                repairHistory: updatedHistory,
+                repairCount: updatedHistory.length
+            });
+        }
+    }
+
+    function downloadQRWithDetails(motorId) {
+        const motor = motors.find(m => m.id === motorId);
+        if (!motor) return;
+
+        const container = document.getElementById('qr-code-container');
+        const img = container.querySelector('img');
+        const canvasSrc = container.querySelector('canvas');
+
+        let rawQrSrc = '';
+        if (img && img.src) {
+            rawQrSrc = img.src;
+        } else if (canvasSrc) {
+            rawQrSrc = canvasSrc.toDataURL('image/png');
+        }
+
+        if (!rawQrSrc) {
+            alert("No se pudo obtener la imagen del código QR.");
+            return;
+        }
+
+        const qrImgObj = new Image();
+        qrImgObj.onload = function() {
+            const canvasOut = document.createElement('canvas');
+            const ctx = canvasOut.getContext('2d');
+
+            const qrSize = 240;
+            const padding = 20;
+            const textHeaderHeight = 35;
+            const textFooterHeight = 65;
+
+            canvasOut.width = qrSize + (padding * 2);
+            canvasOut.height = qrSize + (padding * 2) + textHeaderHeight + textFooterHeight;
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvasOut.width, canvasOut.height);
+
+            ctx.strokeStyle = '#e30613';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(2, 2, canvasOut.width - 4, canvasOut.height - 4);
+
+            ctx.fillStyle = '#e30613';
+            ctx.font = 'bold italic 16px Segoe UI, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('BELLOTA MANTENIMIENTO', canvasOut.width / 2, padding + 15);
+
+            const qrY = padding + textHeaderHeight;
+            ctx.drawImage(qrImgObj, padding, qrY, qrSize, qrSize);
+
+            ctx.fillStyle = '#e30613';
+            ctx.font = 'bold 18px Segoe UI, sans-serif';
+            ctx.fillText(motor.tag, canvasOut.width / 2, qrY + qrSize + 25);
+
+            ctx.fillStyle = '#475569';
+            ctx.font = '13px Segoe UI, sans-serif';
+            ctx.fillText(`Línea: ${motor.linea} | ${motor.maquina}`, canvasOut.width / 2, qrY + qrSize + 48);
+
+            const link = document.createElement('a');
+            link.download = `ETIQUETA_QR_${motor.tag}.png`;
+            link.href = canvasOut.toDataURL('image/png');
+            link.click();
+        };
+
+        qrImgObj.src = rawQrSrc;
+    }
+
+    async function deleteMotor(motorId) {
+        const motor = motors.find(m => m.id === motorId);
+        if (!motor) return;
+
+        if (confirm(`¿Estás seguro de ELIMINAR PERMANENTEMENTE el motor "${motor.tag}"?`)) {
+            await deleteDoc(doc(db, 'motors', motorId));
+            closeModal();
+            alert("🗑️ Motor eliminado de la nube.");
+        }
+    }
+
+    async function addRepair(motorId) {
+        const motor = motors.find(m => m.id === motorId);
+        if (!motor || motor.status === 'DADO_BAJA') return;
+
+        const note = prompt("Descripción del trabajo realizado:");
+        if (note !== null && note.trim() !== "") {
+            const updatedHistory = [...(motor.repairHistory || [])];
+            updatedHistory.push({
+                date: new Date().toLocaleDateString(),
+                note: note.trim()
+            });
+
+            await updateDoc(doc(db, 'motors', motorId), {
+                repairHistory: updatedHistory,
+                repairCount: updatedHistory.length
+            });
+        }
+    }
+
+    async function decommissionMotor(motorId) {
+        const motor = motors.find(m => m.id === motorId);
+        if (!motor) return;
+
+        if (confirm(`¿Dar de baja el motor "${motor.tag}"?`)) {
+            await updateDoc(doc(db, 'motors', motorId), { status: 'DADO_BAJA' });
+        }
+    }
+
+    /* -------------------------------------------------------------
+       GESTIÓN DE TÉCNICOS
+    ------------------------------------------------------------- */
+    async function addSingleTechnician() {
+        const input = document.getElementById('tech-single-input');
+        const name = input.value.trim();
+        if (!name) return;
+
+        const exists = technicians.some(t => t.toLowerCase() === name.toLowerCase());
+        if (exists) {
+            alert(`El técnico "${name}" ya está registrado en la lista.`);
+            return;
+        }
+
+        await addDoc(collection(db, 'technicians'), { name });
+        input.value = '';
+    }
+
+    async function addBulkTechnicians() {
+        const textarea = document.getElementById('tech-bulk-input');
+        const rawText = textarea.value.trim();
+        if (!rawText) {
+            alert("Pega primero los nombres de los técnicos en el cuadro de texto.");
+            return;
+        }
+
+        const lines = rawText.split(/[\r\n\t]+/);
+        let addedCount = 0;
+        const batch = writeBatch(db);
+        const seen = new Set(technicians.map(t => t.toLowerCase()));
+
+        lines.forEach(line => {
+            const cleanName = line.trim();
+            if (cleanName && !seen.has(cleanName.toLowerCase())) {
+                seen.add(cleanName.toLowerCase());
+                const newRef = doc(collection(db, 'technicians'));
+                batch.set(newRef, { name: cleanName });
+                addedCount++;
+            }
+        });
+
+        if (addedCount > 0) {
+            await batch.commit();
+        }
+        textarea.value = '';
+        alert(`✅ Se agregaron ${addedCount} técnico(s) nuevos a la lista.`);
+    }
+
+    async function deleteTechnician(techId) {
+        await deleteDoc(doc(db, 'technicians', techId));
+    }
+
+    function renderTechnicians() {
+        const selectSemanal = document.getElementById('prev-responsable');
+        const selectFijos = document.getElementById('fixed-responsable');
+        const selectEditFijos = document.getElementById('edit-fixed-responsable');
+        const selectDiario = document.getElementById('daily-responsable');
+        const chipsContainer = document.getElementById('technicians-list-container');
+        const countBadge = document.getElementById('tech-count-badge');
+
+        countBadge.innerText = techniciansList.length;
+
+        [selectSemanal, selectFijos, selectEditFijos, selectDiario].forEach(sel => {
+            if (!sel) return;
+            const currentVal = sel.value;
+            sel.innerHTML = `<option value="">-- Sin asignar --</option>`;
+            techniciansList.forEach(techObj => {
+                const opt = document.createElement('option');
+                opt.value = techObj.name;
+                opt.textContent = techObj.name;
+                sel.appendChild(opt);
+            });
+            if (technicians.includes(currentVal)) {
+                sel.value = currentVal;
+            }
+        });
+
+        chipsContainer.innerHTML = '';
+        if (techniciansList.length === 0) {
+            chipsContainer.innerHTML = `<span style="font-size:12px; color:#94a3b8; font-style:italic;">Aún no hay técnicos agregados.</span>`;
+            return;
+        }
+
+        techniciansList.forEach(techObj => {
+            const chip = document.createElement('span');
+            chip.className = 'tech-chip';
+            chip.innerHTML = `${techObj.name} <button type="button" title="Eliminar técnico" onclick="deleteTechnician('${techObj.id}')">✕</button>`;
+            chipsContainer.appendChild(chip);
+        });
+
+        updateBitacoraDatalists();
+    }
+
+    /* -------------------------------------------------------------
+       APARTADO 1: MANTENIMIENTO SEMANAL
+    ------------------------------------------------------------- */
+    async function addPreventiveActivity(event) {
+        event.preventDefault();
+
+        const dia = document.getElementById('prev-dia').value;
+        const linea = document.getElementById('prev-linea').value.trim();
+        const maquina = document.getElementById('prev-maquina').value.trim();
+        const actividad = document.getElementById('prev-actividad').value.trim();
+        const responsable = document.getElementById('prev-responsable').value;
+
+        const newId = 'act_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const newActivity = {
+            id: newId,
+            dia: dia,
+            linea: linea,
+            maquina: maquina,
+            actividad: actividad,
+            responsable: responsable
+        };
+
+        await setDoc(doc(db, 'weekly_activities', newId), newActivity);
+
+        document.getElementById('prev-linea').value = '';
+        document.getElementById('prev-maquina').value = '';
+        document.getElementById('prev-actividad').value = '';
+        document.getElementById('prev-responsable').value = '';
+    }
+
+    function renderPreventiveTable() {
+        const tbody = document.getElementById('preventive-table-body');
+        tbody.innerHTML = '';
+
+        if (weeklyActivities.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:15px;">No hay actividades programadas para esta semana.</td></tr>`;
+            return;
+        }
+
+        const daysOrder = { 'LUNES': 1, 'MARTES': 2, 'MIÉRCOLES': 3, 'JUEVES': 4, 'VIERNES': 5, 'SÁBADO': 6, 'DOMINGO': 7 };
+        const sorted = [...weeklyActivities].sort((a, b) => (daysOrder[a.dia] || 99) - (daysOrder[b.dia] || 99));
+
+        sorted.forEach(act => {
+            const respDisplay = act.responsable 
+                ? `<span style="font-weight:600;">${act.responsable}</span>` 
+                : `<span style="color:#94a3b8; font-style:italic; font-size:11px;">Sin asignar</span>`;
+
+            tbody.innerHTML += `
+                <tr>
+                    <td style="font-weight:bold; text-align:center; color:var(--bellota-red);">${act.dia}</td>
+                    <td>${act.linea}</td>
+                    <td>${act.maquina}</td>
+                    <td>${act.actividad}</td>
+                    <td>${respDisplay}</td>
+                    <td style="text-align:center;">
+                        <button class="btn-danger" style="padding:3px 6px; font-size:11px;" onclick="deletePreventiveActivity('${act.id}')">✕</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    async function deletePreventiveActivity(actId) {
+        await deleteDoc(doc(db, 'weekly_activities', actId));
+    }
+
+    function exportToCSV(dataList, filename, includeWeekColumn = false) {
+        let csvContent = "\uFEFF";
+        csvContent += includeWeekColumn 
+            ? "SEMANA;DIA;LINEA;MAQUINA;ACTIVIDAD;RESPONSABLE\n"
+            : "DIA;LINEA;MAQUINA;ACTIVIDAD;RESPONSABLE\n";
+
+        const daysOrder = { 'LUNES': 1, 'MARTES': 2, 'MIÉRCOLES': 3, 'JUEVES': 4, 'VIERNES': 5, 'SÁBADO': 6, 'DOMINGO': 7 };
+        const sortedList = [...dataList].sort((a, b) => {
+            if (includeWeekColumn && a.semana !== b.semana) return 0;
+            return (daysOrder[a.dia] || 99) - (daysOrder[b.dia] || 99);
+        });
+
+        sortedList.forEach(a => {
+            const cols = [
+                `"${(a.dia || '').replace(/"/g, '""')}"`,
+                `"${(a.linea || '').replace(/"/g, '""')}"`,
+                `"${(a.maquina || '').replace(/"/g, '""')}"`,
+                `"${(a.actividad || '').replace(/"/g, '""')}"`,
+                `"${(a.responsable || '').replace(/"/g, '""')}"`
+            ];
+            if (includeWeekColumn) {
+                cols.unshift(`"${(a.semana || '').replace(/"/g, '""')}"`);
+            }
+            csvContent += cols.join(";") + "\n";
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute("download", `${filename}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    function exportCurrentWeekExcel() {
+        if (weeklyActivities.length === 0) {
+            alert("No hay actividades registradas en la semana actual para exportar.");
+            return;
+        }
+        exportToCSV(weeklyActivities, `Programacion_Preventiva_Semana_Actual`, false);
+    }
+
+    function exportArchivedExcel(weekId) {
+        const w = archivedWeeks.find(item => item.id === weekId);
+        if (w) {
+            exportToCSV(w.activities, `Preventivo_${w.label.replace(/[^a-zA-Z0-9]/g, '_')}`, false);
+        }
+    }
+
+    function exportConsolidatedExcel() {
+        if (weeklyActivities.length === 0 && archivedWeeks.length === 0) {
+            alert("No hay semanas archivadas ni datos activos para consolidar.");
+            return;
+        }
+
+        let consolidatedRows = [];
+
+        if (weeklyActivities.length > 0) {
+            weeklyActivities.forEach(act => {
+                consolidatedRows.push({ ...act, semana: 'Semana Actual' });
+            });
+        }
+
+        archivedWeeks.forEach((w, index) => {
+            const weekName = w.label ? w.label : `Semana ${index + 1}`;
+            w.activities.forEach(act => {
+                consolidatedRows.push({ ...act, semana: weekName });
+            });
+        });
+
+        exportToCSV(consolidatedRows, `Consolidado_Preventivo_Mantenimiento_Bellota`, true);
+    }
+
+    function printWeeklySchedule() {
+        if (weeklyActivities.length === 0) {
+            alert("No hay actividades registradas para imprimir.");
+            return;
+        }
+
+        const printWin = window.open('', '_blank');
+        const dateStr = new Date().toLocaleDateString();
+
+        const daysOrder = { 'LUNES': 1, 'MARTES': 2, 'MIÉRCOLES': 3, 'JUEVES': 4, 'VIERNES': 5, 'SÁBADO': 6, 'DOMINGO': 7 };
+        const sorted = [...weeklyActivities].sort((a, b) => (daysOrder[a.dia] || 99) - (daysOrder[b.dia] || 99));
+
+        let rowsHtml = '';
+        sorted.forEach(a => {
+            rowsHtml += `
+                <tr>
+                    <td style="border:1px solid #000; padding:8px; font-weight:bold; text-align:center;">${a.dia}</td>
+                    <td style="border:1px solid #000; padding:8px;">${a.linea}</td>
+                    <td style="border:1px solid #000; padding:8px;">${a.maquina}</td>
+                    <td style="border:1px solid #000; padding:8px;">${a.actividad}</td>
+                    <td style="border:1px solid #000; padding:8px; font-weight:bold;">${a.responsable || ''}</td>
+                </tr>
+            `;
+        });
+
+        printWin.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Programación de Mantenimiento Preventivo Bellota</title>
+                <style>
+                    body { font-family: sans-serif; margin: 20px; }
+                    h2 { color: #e30613; margin-bottom: 5px; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+                    th { background-color: #00a2e8; color: #000; padding: 10px; border: 1px solid #000; text-align: center; font-size: 14px; }
+                    td { font-size: 13px; }
+                </style>
+            </head>
+            <body>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h2>BELLOTA - PROGRAMACIÓN PREVENTIVA SEMANAL</h2>
+                    <span>Fecha impresión: ${dateStr}</span>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>DIA</th>
+                            <th>LINEA</th>
+                            <th>MAQUINA</th>
+                            <th>ACTIVIDAD</th>
+                            <th>RESPONSABLE</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml}
+                    </tbody>
+                </table>
+                <br><br>
+                <div style="display:flex; justify-content:space-around; margin-top:40px;">
+                    <div>___________________________<br>Firma Supervisor Mantenimiento</div>
+                    <div>___________________________<br>Firma Recepción Técnico</div>
+                </div>
+                <script>
+                    window.onload = function() { window.print(); window.close(); }
+                <\/script>
+            </body>
+            </html>
+        `);
+        printWin.document.close();
+    }
+
+    async function archiveCurrentWeek() {
+        if (weeklyActivities.length === 0) {
+            alert("No hay actividades en la semana actual para archivar.");
+            return;
+        }
+
+        const weekLabel = prompt("Nombre/código para guardar esta semana (Ej: Semana 49 - Diciembre):", `Semana ${new Date().toLocaleDateString()}`);
+        if (!weekLabel) return;
+
+        const weekId = 'week_' + Date.now();
+        const record = {
+            id: weekId,
+            label: weekLabel,
+            dateArchived: new Date().toLocaleDateString(),
+            createdAt: Date.now(),
+            activities: [...weeklyActivities]
+        };
+
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'archived_weeks', weekId), record);
+        weeklyActivities.forEach(act => {
+            batch.delete(doc(db, 'weekly_activities', act.id));
+        });
+        await batch.commit();
+
+        alert(`🔒 La programación "${weekLabel}" ha sido archivada con éxito. La pantalla queda lista para la siguiente semana.`);
+    }
+
+    function renderArchivedWeeks() {
+        const container = document.getElementById('archived-weeks-container');
+        const countBadge = document.getElementById('archived-count-badge');
+        if (countBadge) countBadge.innerText = archivedWeeks.length;
+
+        container.innerHTML = '';
+
+        if (archivedWeeks.length === 0) {
+            container.innerHTML = `<p style="text-align:center; color:#94a3b8; font-size:12px;">No hay semanas archivadas aún.</p>`;
+            return;
+        }
+
+        archivedWeeks.forEach(w => {
+            container.innerHTML += `
+                <div style="background:#f1f5f9; border:1px solid #e2e8f0; border-radius:8px; padding:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <strong style="color:var(--bellota-red); font-size:13px;">📅 ${w.label}</strong><br>
+                        <span style="font-size:11px; color:#64748b;">Archivado el: ${w.dateArchived} | Registros: ${w.activities.length}</span>
+                    </div>
+                    <div style="display:flex; gap:4px;">
+                        <button class="btn-excel" style="padding:4px 8px; font-size:11px; border-radius:4px;" onclick="exportArchivedExcel('${w.id}')">📊 Excel</button>
+                        <button class="btn-danger" style="padding:4px 8px; font-size:11px; border-radius:4px;" onclick="deleteArchivedWeek('${w.id}')">🗑️</button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    async function deleteArchivedWeek(weekId) {
+        if (confirm("¿Estás seguro de eliminar este registro semanal del historial?")) {
+            await deleteDoc(doc(db, 'archived_weeks', weekId));
+        }
+    }
+
+    /* -------------------------------------------------------------
+       APARTADO 2: MANTENIMIENTOS PROGRAMADOS FIJOS + EDICIÓN + GANTT
+    ------------------------------------------------------------- */
+    function toggleCustomFrequency() {
+        const freqSelect = document.getElementById('fixed-frecuencia').value;
+        const customContainer = document.getElementById('custom-freq-container');
+        const customInput = document.getElementById('fixed-custom-weeks');
+
+        if (freqSelect === 'custom') {
+            customContainer.style.display = 'block';
+            customInput.required = true;
+        } else {
+            customContainer.style.display = 'none';
+            customInput.required = false;
+            customInput.value = '';
+        }
+    }
+
+    function toggleEditCustomFrequency() {
+        const freqSelect = document.getElementById('edit-fixed-frecuencia').value;
+        const customContainer = document.getElementById('edit-custom-freq-container');
+        const customInput = document.getElementById('edit-fixed-custom-weeks');
+
+        if (freqSelect === 'custom') {
+            customContainer.style.display = 'block';
+            customInput.required = true;
+        } else {
+            customContainer.style.display = 'none';
+            customInput.required = false;
+            customInput.value = '';
+        }
+    }
+
+    function getFrequencyLabel(intervalWeeks) {
+        const map = {
+            1: 'Semanal (Cada 1 sem)',
+            2: 'Quincenal (Cada 2 sem)',
+            4: 'Mensual (Cada 4 sem)',
+            8: 'Bimestral (Cada 8 sem)',
+            12: 'Trimestral (Cada 12 sem)',
+            26: 'Semestral (Cada 26 sem)',
+            52: 'Anual (Cada 52 sem)'
+        };
+        return map[intervalWeeks] || `Cada ${intervalWeeks} semana(s)`;
+    }
+
+    async function addFixedActivity(event) {
+        event.preventDefault();
+
+        const linea = document.getElementById('fixed-linea').value.trim();
+        const maquina = document.getElementById('fixed-maquina').value.trim();
+        const freqSelect = document.getElementById('fixed-frecuencia').value;
+        const customWeeks = parseInt(document.getElementById('fixed-custom-weeks').value, 10);
+        const startWeek = parseInt(document.getElementById('fixed-start-week').value, 10) || 1;
+        const responsable = document.getElementById('fixed-responsable').value;
+        const actividad = document.getElementById('fixed-actividad').value.trim();
+
+        let intervalWeeks = freqSelect === 'custom' ? customWeeks : parseInt(freqSelect, 10);
+        if (!intervalWeeks || intervalWeeks < 1) {
+            alert("Ingresa un intervalo de semanas válido (mínimo 1).");
+            return;
+        }
+
+        const newId = 'fix_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const newFixed = {
+            id: newId,
+            linea: linea,
+            maquina: maquina,
+            actividad: actividad,
+            intervalWeeks: intervalWeeks,
+            frequencyLabel: getFrequencyLabel(intervalWeeks),
+            startWeek: Math.min(Math.max(startWeek, 1), 52),
+            responsable: responsable,
+            completedWeeks: []
+        };
+
+        await setDoc(doc(db, 'fixed_activities', newId), newFixed);
+
+        document.getElementById('fixed-linea').value = '';
+        document.getElementById('fixed-maquina').value = '';
+        document.getElementById('fixed-actividad').value = '';
+        document.getElementById('fixed-responsable').value = '';
+
+        alert("✅ Actividad fija agregada al Diagrama de Gantt y al sistema de recordatorios.");
+    }
+
+    function openEditFixedModal(fixId) {
+        const item = fixedActivities.find(f => f.id === fixId);
+        if (!item) return;
+
+        editingFixedId = fixId;
+
+        document.getElementById('edit-fixed-linea').value = item.linea;
+        document.getElementById('edit-fixed-maquina').value = item.maquina;
+        document.getElementById('edit-fixed-actividad').value = item.actividad;
+        document.getElementById('edit-fixed-start-week').value = item.startWeek;
+
+        const standardIntervals = [1, 2, 4, 8, 12, 26, 52];
+        const freqSelect = document.getElementById('edit-fixed-frecuencia');
+        const customContainer = document.getElementById('edit-custom-freq-container');
+        const customInput = document.getElementById('edit-fixed-custom-weeks');
+
+        if (standardIntervals.includes(item.intervalWeeks)) {
+            freqSelect.value = String(item.intervalWeeks);
+            customContainer.style.display = 'none';
+            customInput.required = false;
+            customInput.value = '';
+        } else {
+            freqSelect.value = 'custom';
+            customContainer.style.display = 'block';
+            customInput.required = true;
+            customInput.value = item.intervalWeeks;
+        }
+
+        const respSelect = document.getElementById('edit-fixed-responsable');
+        respSelect.innerHTML = `<option value="">-- Sin asignar --</option>`;
+        technicians.forEach(tech => {
+            const opt = document.createElement('option');
+            opt.value = tech;
+            opt.textContent = tech;
+            respSelect.appendChild(opt);
+        });
+        if (item.responsable && !technicians.includes(item.responsable)) {
+            const opt = document.createElement('option');
+            opt.value = item.responsable;
+            opt.textContent = item.responsable;
+            respSelect.appendChild(opt);
+        }
+        respSelect.value = item.responsable || '';
+
+        document.getElementById('edit-fixed-modal').style.display = 'flex';
+    }
+
+    function closeEditFixedModal() {
+        document.getElementById('edit-fixed-modal').style.display = 'none';
+        editingFixedId = null;
+    }
+
+    async function saveEditedFixedActivity(event) {
+        event.preventDefault();
+        if (!editingFixedId) return;
+
+        const linea = document.getElementById('edit-fixed-linea').value.trim();
+        const maquina = document.getElementById('edit-fixed-maquina').value.trim();
+        const freqSelect = document.getElementById('edit-fixed-frecuencia').value;
+        const customWeeks = parseInt(document.getElementById('edit-fixed-custom-weeks').value, 10);
+        const startWeek = parseInt(document.getElementById('edit-fixed-start-week').value, 10) || 1;
+        const responsable = document.getElementById('edit-fixed-responsable').value;
+        const actividad = document.getElementById('edit-fixed-actividad').value.trim();
+
+        let intervalWeeks = freqSelect === 'custom' ? customWeeks : parseInt(freqSelect, 10);
+        if (!intervalWeeks || intervalWeeks < 1) {
+            alert("Ingresa un intervalo de semanas válido (mínimo 1).");
+            return;
+        }
+
+        await updateDoc(doc(db, 'fixed_activities', editingFixedId), {
+            linea: linea,
+            maquina: maquina,
+            actividad: actividad,
+            intervalWeeks: intervalWeeks,
+            frequencyLabel: getFrequencyLabel(intervalWeeks),
+            startWeek: Math.min(Math.max(startWeek, 1), 52),
+            responsable: responsable
+        });
+
+        closeEditFixedModal();
+        alert("✅ Mantenimiento programado fijo actualizado correctamente.");
+    }
+
+    async function deleteFixedActivity(fixId) {
+        if (confirm("¿Eliminar esta actividad del cronograma de mantenimientos fijos?")) {
+            await deleteDoc(doc(db, 'fixed_activities', fixId));
+        }
+    }
+
+    function isWeekScheduled(item, weekNum) {
+        if (weekNum < item.startWeek) return false;
+        return ((weekNum - item.startWeek) % item.intervalWeeks) === 0;
+    }
+
+    function renderGanttChart() {
+        const thead = document.getElementById('gantt-thead');
+        const tbody = document.getElementById('gantt-tbody');
+        const period = document.getElementById('gantt-period-filter').value;
+        const query = document.getElementById('gantt-search-input').value.toLowerCase();
+        const curWeek = getCurrentISOWeek();
+
+        let startW = 1, endW = 52;
+        if (period === 'q1') { startW = 1; endW = 13; }
+        else if (period === 'q2') { startW = 14; endW = 26; }
+        else if (period === 'q3') { startW = 27; endW = 39; }
+        else if (period === 'q4') { startW = 40; endW = 52; }
+
+        let headerHtml = `<tr>
+            <th class="gantt-sticky-col" style="min-width:140px; text-align:left;">LINEA / MAQUINA</th>
+            <th style="min-width:170px;">ACTIVIDAD</th>
+            <th style="min-width:115px;">FRECUENCIA</th>
+            <th style="min-width:110px;">RESPONSABLE</th>`;
+
+        for (let w = startW; w <= endW; w++) {
+            const isCur = (w === curWeek);
+            headerHtml += `<th class="gantt-week-col ${isCur ? 'current-week-th' : ''}" title="${isCur ? 'Semana Actual' : 'Semana ' + w}">S${w}</th>`;
+        }
+        headerHtml += `<th style="min-width:58px;">ACCIONES</th></tr>`;
+        thead.innerHTML = headerHtml;
+
+        const filtered = fixedActivities.filter(f =>
+            f.linea.toLowerCase().includes(query) ||
+            f.maquina.toLowerCase().includes(query) ||
+            f.actividad.toLowerCase().includes(query) ||
+            (f.responsable && f.responsable.toLowerCase().includes(query))
+        );
+
+        const totalCols = 5 + (endW - startW + 1);
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="${totalCols}" style="text-align:center; color:#94a3b8; padding:18px;">No hay mantenimientos programados fijos registrados.</td></tr>`;
+            return;
+        }
+
+        let bodyHtml = '';
+        filtered.forEach(item => {
+            const respText = item.responsable 
+                ? `<strong>${item.responsable}</strong>` 
+                : `<span style="color:#94a3b8; font-style:italic;">Sin asignar</span>`;
+
+            bodyHtml += `<tr>
+                <td class="gantt-sticky-col">
+                    <strong style="color:var(--bellota-red);">${item.linea}</strong><br>
+                    <span style="color:#475569;">${item.maquina}</span>
+                </td>
+                <td style="white-space:normal; min-width:170px;">${item.actividad}</td>
+                <td style="text-align:center;">
+                    <span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-weight:700;">
+                        ${item.frequencyLabel}
+                    </span><br>
+                    <small style="color:#64748b;">Inicio: S${item.startWeek}</small>
+                </td>
+                <td>${respText}</td>`;
+
+            for (let w = startW; w <= endW; w++) {
+                const isCur = (w === curWeek);
+                const tdClass = `gantt-week-col ${isCur ? 'current-week-td' : ''}`;
+                if (isWeekScheduled(item, w)) {
+                    const done = isWeekCompleted(item, w);
+                    bodyHtml += `<td class="${tdClass}" title="Semana ${w}: ${item.actividad} (${done ? 'Realizado' : 'Programado'})">
+                        <span class="${done ? 'gantt-bar-done' : 'gantt-bar-active'}">${done ? '✔' : '●'}</span>
+                    </td>`;
+                } else {
+                    bodyHtml += `<td class="${tdClass}"></td>`;
+                }
+            }
+
+            bodyHtml += `<td style="text-align:center; white-space:nowrap;">
+                <button class="btn-secondary" style="padding:3px 6px; font-size:10px; border-radius:4px; margin-right:3px;" title="Editar programación" onclick="openEditFixedModal('${item.id}')">✏️</button>
+                <button class="btn-danger" style="padding:3px 6px; font-size:10px; border-radius:4px;" title="Eliminar" onclick="deleteFixedActivity('${item.id}')">✕</button>
+            </td></tr>`;
+        });
+
+        tbody.innerHTML = bodyHtml;
+    }
+
+    function exportFixedGanttExcel() {
+        if (fixedActivities.length === 0) {
+            alert("No hay mantenimientos programados fijos para exportar.");
+            return;
+        }
+
+        let csvContent = "\uFEFF";
+        let headers = ["LINEA", "MAQUINA", "ACTIVIDAD", "FRECUENCIA", "SEMANA_INICIO", "RESPONSABLE"];
+        for (let w = 1; w <= 52; w++) {
+            headers.push(`S${w}`);
+        }
+        csvContent += headers.join(";") + "\n";
+
+        fixedActivities.forEach(item => {
+            let row = [
+                `"${(item.linea || '').replace(/"/g, '""')}"`,
+                `"${(item.maquina || '').replace(/"/g, '""')}"`,
+                `"${(item.actividad || '').replace(/"/g, '""')}"`,
+                `"${(item.frequencyLabel || '').replace(/"/g, '""')}"`,
+                `"S${item.startWeek}"`,
+                `"${(item.responsable || '').replace(/"/g, '""')}"`
+            ];
+
+            for (let w = 1; w <= 52; w++) {
+                if (isWeekScheduled(item, w)) {
+                    row.push(isWeekCompleted(item, w) ? '"OK"' : '"X"');
+                } else {
+                    row.push('""');
+                }
+            }
+
+            csvContent += row.join(";") + "\n";
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute("download", `Cronograma_Gantt_Preventivos_Fijos.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    /* -------------------------------------------------------------
+       ESCÁNER QR
+    ------------------------------------------------------------- */
+    function openScanner() {
+        document.getElementById('scanner-card').style.display = 'block';
+        html5QrCode = new Html5Qrcode("reader");
+        
+        html5QrCode.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 250, height: 250 } },
+            (decodedText) => {
+                closeScanner();
+                const found = motors.find(m => m.tag.toLowerCase() === decodedText.trim().toLowerCase());
+                if (found) {
+                    showScreen('screen-motores');
+                    openDetail(found.id);
+                } else {
+                    alert(`El código QR ("${decodedText}") no corresponde a ningún motor registrado.`);
+                }
+            },
+            () => {}
+        ).catch(() => {
+            alert("No se pudo acceder a la cámara.");
+            closeScanner();
+        });
+    }
+
+    function closeScanner() {
+        if (html5QrCode) {
+            html5QrCode.stop().then(() => {
+                document.getElementById('scanner-card').style.display = 'none';
+            }).catch(() => {
+                document.getElementById('scanner-card').style.display = 'none';
+            });
+        } else {
+            document.getElementById('scanner-card').style.display = 'none';
+        }
+    }
+
+    // Exponer funciones al ámbito global para los eventos HTML
+    Object.assign(window, {
+        showScreen,
+        goToFixedReminders,
+        openPreventiveSection,
+        dismissMigrationBanner,
+        migrateLocalDataToCloud,
+        addBitacoraReport,
+        exportBitacoraExcel,
+        printBitacora,
+        renderBitacoraList,
+        clearBitacoraFilters,
+        openEditBitacoraModal,
+        closeEditBitacoraModal,
+        saveEditedBitacoraReport,
+        deleteBitacoraReport,
+        addLongMaintenanceActivity,
+        addBulkLongMaintenance,
+        exportLongMaintenanceExcel,
+        printLongMaintenanceSchedule,
+        renderLongMaintenanceTable,
+        archiveCurrentLongMaintenance,
+        openEditLongModal,
+        closeEditLongModal,
+        saveEditedLongMaintenance,
+        deleteLongMaintenanceActivity,
+        exportArchivedLongExcel,
+        deleteArchivedLong,
+        addDailyTask,
+        toggleDailyTaskComplete,
+        deleteDailyTask,
+        toggleForm,
+        openScanner,
+        closeScanner,
+        saveMotor,
+        generateAutoTag,
+        renderMotors,
+        openDetail,
+        closeModal,
+        deleteRepairEntry,
+        downloadQRWithDetails,
+        deleteMotor,
+        addRepair,
+        decommissionMotor,
+        addPreventiveActivity,
+        exportCurrentWeekExcel,
+        printWeeklySchedule,
+        archiveCurrentWeek,
+        exportConsolidatedExcel,
+        deletePreventiveActivity,
+        exportArchivedExcel,
+        deleteArchivedWeek,
+        updateRemindersUI,
+        addFixedActivity,
+        toggleCustomFrequency,
+        renderGanttChart,
+        exportFixedGanttExcel,
+        openEditFixedModal,
+        closeEditFixedModal,
+        saveEditedFixedActivity,
+        deleteFixedActivity,
+        markFixedWeekDone,
+        openSendToWeeklyModal,
+        closeSendWeeklyModal,
+        confirmSendToWeekly,
+        toggleEditCustomFrequency,
+        addSingleTechnician,
+        addBulkTechnicians,
+        deleteTechnician
+    });
+
+    initApp();
+</script>
+
+</body>
+</html>
