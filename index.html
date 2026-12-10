@@ -45,6 +45,27 @@
             min-height: 100vh;
         }
 
+        /* Control de visibilidad por rol (Técnico vs Maestro) */
+        body:not(.is-master) .master-only {
+            display: none !important;
+        }
+
+        body.is-master .tech-only-notice {
+            display: none !important;
+        }
+
+        .tech-only-notice {
+            background-color: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-left: 4px solid #64748b;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            color: #334155;
+            line-height: 1.4;
+        }
+
         .app-viewport {
             width: 100%;
             max-width: 680px;
@@ -64,7 +85,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
         }
 
         .bellota-logo-container {
@@ -91,7 +112,7 @@
         .header-subtitle {
             margin: 0;
             font-size: 12px;
-            opacity: 0.95;
+            opacity: 0.98;
             font-weight: 500;
             display: flex;
             align-items: center;
@@ -102,10 +123,39 @@
 
         .cloud-status-pill {
             background-color: rgba(0, 0, 0, 0.22);
-            padding: 2px 9px;
+            padding: 3px 9px;
             border-radius: 999px;
             font-size: 11px;
             font-weight: 700;
+        }
+
+        .master-mode-btn {
+            border: 1.5px solid rgba(255, 255, 255, 0.85);
+            border-radius: 999px;
+            padding: 4px 11px;
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+        }
+
+        .master-mode-btn.locked {
+            background-color: rgba(15, 23, 42, 0.45);
+            color: #ffffff;
+        }
+
+        .master-mode-btn.locked:hover {
+            background-color: rgba(15, 23, 42, 0.7);
+        }
+
+        .master-mode-btn.unlocked {
+            background-color: #facc15;
+            color: #0f172a;
+            border-color: #fef08a;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
         }
 
         .card {
@@ -789,13 +839,14 @@
         <div class="header-subtitle">
             <span>Gestión de Mantenimiento • <span id="header-week-indicator">Semana S1</span></span>
             <span class="cloud-status-pill" id="cloud-status-badge">🟡 Conectando nube...</span>
+            <button type="button" class="master-mode-btn locked" id="master-mode-btn" onclick="handleMasterButtonClick()">🔒 Modo Técnico</button>
         </div>
     </div>
 
     <!-- PANTALLA PRINCIPAL: DASHBOARD -->
     <div id="screen-dashboard">
-        <!-- BANNER OPCIONAL SI HAY DATOS LOCALES POR SUBIR A LA NUBE -->
-        <div class="migration-banner" id="local-migration-banner" style="display: none;">
+        <!-- BANNER OPCIONAL SI HAY DATOS LOCALES POR SUBIR A LA NUBE (SOLO MAESTRO) -->
+        <div class="migration-banner master-only" id="local-migration-banner" style="display: none;">
             <strong>☁️ Se detectaron datos guardados localmente en este dispositivo</strong>
             <p style="margin: 4px 0 8px 0;">¿Deseas subirlos a la nube de Firebase para que estén disponibles en todos los celulares y computadores?</p>
             <div style="display: flex; gap: 8px;">
@@ -876,7 +927,7 @@
                     <div class="menu-desc">Inventario de repuestos y rodamientos</div>
                 </div>
 
-                <!-- RECORDATORIO DE ACTIVIDADES DIARIAS (SOLO ALERTA SOBRE EL ÍCONO) -->
+                <!-- RECORDATORIO DE ACTIVIDADES DIARIAS -->
                 <div class="menu-card" onclick="showScreen('screen-diario')">
                     <div class="menu-icon-wrapper">
                         <span class="menu-icon">📝</span>
@@ -886,7 +937,7 @@
                     <div class="menu-desc">Recordatorio de pendientes del día a día y vencimientos</div>
                 </div>
 
-                <!-- MÓDULO: MANTENIMIENTO LARGO (FIN DE AÑO / PARADAS) -->
+                <!-- MÓDULO: MANTENIMIENTO LARGO -->
                 <div class="menu-card" onclick="showScreen('screen-mant-largo')">
                     <div class="menu-icon-wrapper">
                         <span class="menu-icon">🏭</span>
@@ -911,7 +962,7 @@
     <div id="screen-bitacora" style="display: none;">
         <button class="nav-back-btn" onclick="showScreen('screen-dashboard')">⬅️ Volver al Menú Principal</button>
 
-        <!-- FORMULARIO SUBIR REPORTE DE TURNO -->
+        <!-- FORMULARIO SUBIR REPORTE DE TURNO (ACCESO LIBRE PARA TÉCNICOS) -->
         <div class="card" style="margin-bottom: 12px;">
             <h2>📓 Nuevo Reporte de Turno</h2>
             <form id="bitacora-form" onsubmit="addBitacoraReport(event)">
@@ -994,8 +1045,12 @@
     <div id="screen-mant-largo" style="display: none;">
         <button class="nav-back-btn" onclick="showScreen('screen-dashboard')">⬅️ Volver al Menú Principal</button>
 
-        <!-- FORMULARIO PROGRAMAR ACTIVIDAD DE MANTENIMIENTO LARGO -->
-        <div class="card" style="margin-bottom: 12px;">
+        <div class="tech-only-notice">
+            🔒 <strong>Modo Técnico (Solo consulta):</strong> Puedes filtrar, exportar a Excel e imprimir la programación de parada. Para agregar, editar o archivar actividades, activa el <strong>Modo Maestro</strong> en la cabecera.
+        </div>
+
+        <!-- FORMULARIO PROGRAMAR ACTIVIDAD DE MANTENIMIENTO LARGO (SOLO MAESTRO) -->
+        <div class="card master-only" style="margin-bottom: 12px;">
             <h2>🏭 Programar Actividad - Mantenimiento Largo</h2>
             <form id="long-maintenance-form" onsubmit="addLongMaintenanceActivity(event)">
                 <div class="form-grid">
@@ -1065,15 +1120,17 @@
                             <th>MAQUINA</th>
                             <th>ACTIVIDAD</th>
                             <th>REPUESTO REQUERIDO</th>
-                            <th style="width: 62px;">ACCIONES</th>
+                            <th class="master-only" style="width: 62px;">ACCIONES</th>
                         </tr>
                     </thead>
                     <tbody id="long-maintenance-table-body"></tbody>
                 </table>
             </div>
 
-            <br>
-            <button class="btn btn-danger" onclick="archiveCurrentLongMaintenance()">🔒 Cerrar y Archivar Mantenimiento Largo</button>
+            <div class="master-only">
+                <br>
+                <button class="btn btn-danger" onclick="archiveCurrentLongMaintenance()">🔒 Cerrar y Archivar Mantenimiento Largo</button>
+            </div>
         </div>
 
         <!-- HISTORIAL DE MANTENIMIENTOS LARGOS ARCHIVADOS -->
@@ -1090,6 +1147,10 @@
     <div id="screen-diario" style="display: none;">
         <button class="nav-back-btn" onclick="showScreen('screen-dashboard')">⬅️ Volver al Menú Principal</button>
 
+        <div class="tech-only-notice">
+            🔒 <strong>Modo Técnico:</strong> Puedes consultar los pendientes y marcar actividades como ejecutadas. Para programar nuevas tareas o eliminarlas, activa el <strong>Modo Maestro</strong>.
+        </div>
+
         <!-- 1. AL COMIENZO: ACTIVIDADES PENDIENTES Y POR VENCERSE -->
         <div class="card reminder-card-box" style="margin-bottom: 12px;">
             <h2>
@@ -1099,8 +1160,8 @@
             <div id="daily-pending-list"></div>
         </div>
 
-        <!-- 2. FORMULARIO PARA AGREGAR ACTIVIDADES DIARIAS -->
-        <div class="card" style="margin-bottom: 12px;">
+        <!-- 2. FORMULARIO PARA AGREGAR ACTIVIDADES DIARIAS (SOLO MAESTRO) -->
+        <div class="card master-only" style="margin-bottom: 12px;">
             <h2>📝 Programar Actividad Diaria</h2>
             <form id="daily-activity-form" onsubmit="addDailyTask(event)">
                 <div class="form-grid">
@@ -1152,13 +1213,17 @@
     <div id="screen-motores" style="display: none;">
         <button class="nav-back-btn" onclick="showScreen('screen-dashboard')">⬅️ Volver al Menú Principal</button>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
-            <button class="btn btn-bellota" onclick="toggleForm()">➕ Nuevo Motor</button>
+        <div class="tech-only-notice">
+            🔒 <strong>Modo Técnico:</strong> Puedes consultar hojas de vida, escanear QR, descargar etiquetas y registrar reparaciones (<strong>+1</strong>). Para crear motores nuevos o darlos de baja, activa el <strong>Modo Maestro</strong>.
+        </div>
+
+        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+            <button class="btn btn-bellota master-only" onclick="toggleForm()">➕ Nuevo Motor</button>
             <button class="btn btn-secondary" onclick="openScanner()">📷 Escanear QR</button>
         </div>
 
-        <!-- Formulario Registrar Motor con TAG Automático -->
-        <div class="card" id="form-card" style="display: none; margin-bottom: 12px;">
+        <!-- Formulario Registrar Motor con TAG Automático (SOLO MAESTRO) -->
+        <div class="card master-only" id="form-card" style="display: none; margin-bottom: 12px;">
             <h2>📝 Registro de Hoja de Vida</h2>
             <form id="motor-form" onsubmit="saveMotor(event)">
                 <div class="form-grid">
@@ -1229,9 +1294,7 @@
     <!-- PANTALLA TERCERA: MÓDULO PREVENTIVO -->
     <div id="screen-preventivo" style="display: none;">
 
-        <!-- =========================================================
-             MENÚ PRINCIPAL DE PREVENTIVO (BOTONES TIPO TARJETA)
-        ========================================================== -->
+        <!-- MENÚ PRINCIPAL DE PREVENTIVO -->
         <div id="prev-menu-view">
             <button class="nav-back-btn" onclick="showScreen('screen-dashboard')">⬅️ Volver al Menú Principal</button>
 
@@ -1254,19 +1317,21 @@
                     <div class="menu-card" style="grid-column: span 2;" onclick="openPreventiveSection('tecnicos')">
                         <div class="menu-icon">👷</div>
                         <div class="menu-title">Técnicos</div>
-                        <div class="menu-desc">Gestionar personal de mantenimiento (<span id="tech-count-badge">0</span> registrados)</div>
+                        <div class="menu-desc">Personal de mantenimiento (<span id="tech-count-badge">0</span> registrados)</div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- =========================================================
-             SUB-VISTA 1: MANTENIMIENTO SEMANAL (CON HISTORIAL DESPLEGABLE)
-        ========================================================== -->
+        <!-- SUB-VISTA 1: MANTENIMIENTO SEMANAL -->
         <div id="prev-sub-semanal" style="display: none;">
             <button class="nav-back-btn" onclick="openPreventiveSection('menu')">⬅️ Volver a Preventivo</button>
 
-            <div class="card" style="margin-bottom: 12px;">
+            <div class="tech-only-notice">
+                🔒 <strong>Modo Técnico (Solo consulta):</strong> Puedes ver, exportar a Excel e imprimir la programación semanal. Activa el <strong>Modo Maestro</strong> para programar, eliminar o cerrar la semana.
+            </div>
+
+            <div class="card master-only" style="margin-bottom: 12px;">
                 <h2>📅 Programar Actividad Diaria</h2>
                 <form id="preventive-form" onsubmit="addPreventiveActivity(event)">
                     <div class="form-grid">
@@ -1327,18 +1392,20 @@
                                 <th>MAQUINA</th>
                                 <th>ACTIVIDAD</th>
                                 <th>RESPONSABLE</th>
-                                <th style="width: 30px;">✕</th>
+                                <th class="master-only" style="width: 30px;">✕</th>
                             </tr>
                         </thead>
                         <tbody id="preventive-table-body"></tbody>
                     </table>
                 </div>
 
-                <br>
-                <button class="btn btn-danger" onclick="archiveCurrentWeek()">🔒 Cerrar y Archivar Semana Actual</button>
+                <div class="master-only">
+                    <br>
+                    <button class="btn btn-danger" onclick="archiveCurrentWeek()">🔒 Cerrar y Archivar Semana Actual</button>
+                </div>
             </div>
 
-            <!-- HISTORIAL DE SEMANAS ARCHIVADAS Y CONSOLIDADO (DESPLEGABLE DENTRO DE SEMANAL) -->
+            <!-- HISTORIAL DE SEMANAS ARCHIVADAS Y CONSOLIDADO -->
             <div class="card" style="margin-top: 14px;">
                 <h2>📁 Historial Semanal y Consolidado</h2>
                 <button class="btn btn-excel" style="margin-bottom: 12px; background-color: #0d6efd;" onclick="exportConsolidatedExcel()">
@@ -1352,9 +1419,7 @@
             </div>
         </div>
 
-        <!-- =========================================================
-             SUB-VISTA 2: MANTENIMIENTOS PROGRAMADOS FIJOS + RECORDATORIOS + GANTT
-        ========================================================== -->
+        <!-- SUB-VISTA 2: MANTENIMIENTOS PROGRAMADOS FIJOS + RECORDATORIOS + GANTT -->
         <div id="prev-sub-fijos" style="display: none;">
             <button class="nav-back-btn" onclick="openPreventiveSection('menu')">⬅️ Volver a Preventivo</button>
 
@@ -1379,8 +1444,8 @@
                 <div id="fijos-reminders-container"></div>
             </div>
 
-            <!-- FORMULARIO NUEVO MANTENIMIENTO FIJO -->
-            <div class="card" style="margin-bottom: 12px;">
+            <!-- FORMULARIO NUEVO MANTENIMIENTO FIJO (SOLO MAESTRO) -->
+            <div class="card master-only" style="margin-bottom: 12px;">
                 <h2>🔁 Nuevo Mantenimiento Programado Fijo</h2>
                 <form id="fixed-preventive-form" onsubmit="addFixedActivity(event)">
                     <div class="form-grid">
@@ -1468,31 +1533,35 @@
                     <span><span class="legend-box"></span>Programado</span>
                     <span><span class="legend-box" style="background-color: var(--success);"></span>Realizado</span>
                     <span><span class="legend-box" style="background-color: #facc15; border: 1px solid #000;"></span>Semana actual</span>
-                    <span>✏️ Editar fila</span>
+                    <span class="master-only">✏️ Editar fila</span>
                 </div>
             </div>
         </div>
 
-        <!-- =========================================================
-             SUB-VISTA 3: GESTIÓN DE TÉCNICOS
-        ========================================================== -->
+        <!-- SUB-VISTA 3: GESTIÓN DE TÉCNICOS -->
         <div id="prev-sub-tecnicos" style="display: none;">
             <button class="nav-back-btn" onclick="openPreventiveSection('menu')">⬅️ Volver a Preventivo</button>
 
-            <div class="card">
-                <h2>👷 Gestionar Lista de Técnicos</h2>
+            <div class="tech-only-notice">
+                🔒 <strong>Modo Técnico (Solo consulta):</strong> Activa el <strong>Modo Maestro</strong> en la cabecera para agregar o eliminar técnicos de la lista.
+            </div>
 
-                <label>Añadir técnico individual:</label>
-                <div style="display: flex; gap: 6px; margin-bottom: 14px;">
-                    <input type="text" id="tech-single-input" placeholder="Ej: Carlos Gómez">
-                    <button type="button" class="btn btn-success" style="width: auto; padding: 0 16px;" onclick="addSingleTechnician()">➕ Añadir</button>
+            <div class="card">
+                <h2>👷 Lista de Técnicos</h2>
+
+                <div class="master-only">
+                    <label>Añadir técnico individual:</label>
+                    <div style="display: flex; gap: 6px; margin-bottom: 14px;">
+                        <input type="text" id="tech-single-input" placeholder="Ej: Carlos Gómez">
+                        <button type="button" class="btn btn-success" style="width: auto; padding: 0 16px;" onclick="addSingleTechnician()">➕ Añadir</button>
+                    </div>
+
+                    <label>Pegar lista desde Excel (varios a la vez):</label>
+                    <textarea id="tech-bulk-input" rows="4" placeholder="Copia la columna de nombres en Excel y pégala aquí (un técnico por línea)..."></textarea>
+                    <button type="button" class="btn btn-secondary" style="margin-top: 8px; margin-bottom: 16px;" onclick="addBulkTechnicians()">📋 Cargar Lista Pegada</button>
                 </div>
 
-                <label>Pegar lista desde Excel (varios a la vez):</label>
-                <textarea id="tech-bulk-input" rows="4" placeholder="Copia la columna de nombres en Excel y pégala aquí (un técnico por línea)..."></textarea>
-                <button type="button" class="btn btn-secondary" style="margin-top: 8px;" onclick="addBulkTechnicians()">📋 Cargar Lista Pegada</button>
-
-                <div style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px;">
+                <div>
                     <label>Técnicos registrados actualmente:</label>
                     <div class="tech-chips-container" id="technicians-list-container"></div>
                 </div>
@@ -1506,6 +1575,56 @@
         <h2>📷 Escanear Código QR</h2>
         <div id="reader" style="width: 100%;"></div>
         <button class="btn btn-danger" style="margin-top: 10px;" onclick="closeScanner()">Cerrar Cámara</button>
+    </div>
+</div>
+
+<!-- MODAL INGRESO MODO MAESTRO -->
+<div class="modal" id="master-login-modal">
+    <div class="modal-content" style="max-width: 380px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 style="margin: 0; color: var(--bellota-red);">🔐 Activar Modo Maestro</h2>
+            <button class="btn btn-danger" style="width: auto; padding: 4px 10px;" onclick="closeMasterLoginModal()">✕</button>
+        </div>
+        <form onsubmit="submitMasterLogin(event)" style="margin-top: 14px;">
+            <p style="font-size: 13px; color: #475569; margin: 0 0 10px 0;">
+                Ingresa el PIN de administrador para desbloquear la creación, edición y eliminación de registros.
+            </p>
+            <label>PIN Maestro:</label>
+            <input type="password" inputmode="numeric" id="master-pin-input" placeholder="••••" maxlength="16" required autocomplete="off">
+            <p style="font-size: 11px; color: #64748b; margin: 6px 0 14px 0;">
+                PIN inicial por defecto: <strong>1234</strong>
+            </p>
+            <div style="display: flex; gap: 8px;">
+                <button type="submit" class="btn btn-bellota">🔓 Desbloquear</button>
+                <button type="button" class="btn btn-secondary" onclick="closeMasterLoginModal()">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL PANEL DE CONTROL MODO MAESTRO -->
+<div class="modal" id="master-panel-modal">
+    <div class="modal-content" style="max-width: 400px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 style="margin: 0; color: var(--bellota-red);">🔓 Usuario Maestro Activo</h2>
+            <button class="btn btn-danger" style="width: auto; padding: 4px 10px;" onclick="closeMasterPanelModal()">✕</button>
+        </div>
+        <div style="margin-top: 14px;">
+            <div style="background-color: #dcfce7; border: 1px solid #86efac; color: #166534; padding: 10px; border-radius: 8px; font-size: 12px; margin-bottom: 14px;">
+                ✅ Todos los permisos de edición, programación y borrado están habilitados en este dispositivo.
+            </div>
+
+            <form onsubmit="changeMasterPin(event)" style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 10px; margin-bottom: 14px;">
+                <strong style="font-size: 13px; color: var(--text); display: block; margin-bottom: 8px;">🔑 Cambiar PIN Maestro (Sincronizado en la nube)</strong>
+                <label>Nuevo PIN (mínimo 4 caracteres):</label>
+                <input type="password" inputmode="numeric" id="new-master-pin" placeholder="Nuevo PIN" minlength="4" maxlength="16" required style="margin-bottom: 8px;">
+                <label>Confirmar Nuevo PIN:</label>
+                <input type="password" inputmode="numeric" id="confirm-master-pin" placeholder="Repetir nuevo PIN" minlength="4" maxlength="16" required style="margin-bottom: 10px;">
+                <button type="submit" class="btn btn-success" style="padding: 9px; font-size: 13px;">💾 Actualizar PIN Maestro</button>
+            </form>
+
+            <button type="button" class="btn btn-secondary" onclick="lockMasterMode()">🔒 Cerrar Sesión Maestro (Volver a Modo Técnico)</button>
+        </div>
     </div>
 </div>
 
@@ -1726,11 +1845,124 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
+    /* -------------------------------------------------------------
+       ESTADO DE ACCESO: MODO TÉCNICO vs MODO MAESTRO
+    ------------------------------------------------------------- */
+    let masterPin = '1234';
+    let isMasterMode = sessionStorage.getItem('bellota_master_unlocked') === 'true';
+
+    function applyMasterModeUI() {
+        const btn = document.getElementById('master-mode-btn');
+        if (isMasterMode) {
+            document.body.classList.add('is-master');
+            if (btn) {
+                btn.classList.remove('locked');
+                btn.classList.add('unlocked');
+                btn.innerText = '🔓 Modo Maestro';
+            }
+        } else {
+            document.body.classList.remove('is-master');
+            if (btn) {
+                btn.classList.remove('unlocked');
+                btn.classList.add('locked');
+                btn.innerText = '🔒 Modo Técnico';
+            }
+        }
+
+        // Re-renderizar tablas con columnas dinámicas
+        renderLongMaintenanceTable();
+        renderGanttChart();
+        if (currentMotorId && document.getElementById('detail-modal').style.display === 'flex') {
+            openDetail(currentMotorId);
+        }
+    }
+
+    function requireMaster() {
+        if (isMasterMode) return true;
+        alert("🔒 Acción restringida al Usuario Maestro.\n\nToca el botón '🔒 Modo Técnico' en la cabecera e ingresa el PIN Maestro para continuar.");
+        return false;
+    }
+
+    function handleMasterButtonClick() {
+        if (isMasterMode) {
+            document.getElementById('new-master-pin').value = '';
+            document.getElementById('confirm-master-pin').value = '';
+            document.getElementById('master-panel-modal').style.display = 'flex';
+        } else {
+            document.getElementById('master-pin-input').value = '';
+            document.getElementById('master-login-modal').style.display = 'flex';
+            setTimeout(() => document.getElementById('master-pin-input').focus(), 80);
+        }
+    }
+
+    function closeMasterLoginModal() {
+        document.getElementById('master-login-modal').style.display = 'none';
+    }
+
+    function submitMasterLogin(event) {
+        event.preventDefault();
+        const entered = document.getElementById('master-pin-input').value.trim();
+        if (entered === masterPin) {
+            isMasterMode = true;
+            sessionStorage.setItem('bellota_master_unlocked', 'true');
+            closeMasterLoginModal();
+            applyMasterModeUI();
+            alert("🔓 Modo Maestro activado. Ya puedes programar, editar y eliminar registros.");
+        } else {
+            alert("❌ PIN Maestro incorrecto.");
+            document.getElementById('master-pin-input').value = '';
+            document.getElementById('master-pin-input').focus();
+        }
+    }
+
+    function closeMasterPanelModal() {
+        document.getElementById('master-panel-modal').style.display = 'none';
+    }
+
+    async function changeMasterPin(event) {
+        event.preventDefault();
+        if (!requireMaster()) return;
+
+        const newPin = document.getElementById('new-master-pin').value.trim();
+        const confirmPin = document.getElementById('confirm-master-pin').value.trim();
+
+        if (newPin.length < 4) {
+            alert("El nuevo PIN debe tener al menos 4 caracteres.");
+            return;
+        }
+        if (newPin !== confirmPin) {
+            alert("Los dos campos del nuevo PIN no coinciden.");
+            return;
+        }
+
+        try {
+            await setDoc(doc(db, 'settings', 'master_config'), {
+                pin: newPin,
+                updatedAt: Date.now()
+            });
+            masterPin = newPin;
+            closeMasterPanelModal();
+            alert("✅ PIN Maestro actualizado en la nube para todos los dispositivos.");
+        } catch (err) {
+            alert("❌ No se pudo guardar el nuevo PIN. Revisa tu conexión.");
+        }
+    }
+
+    function lockMasterMode() {
+        isMasterMode = false;
+        sessionStorage.removeItem('bellota_master_unlocked');
+        closeMasterPanelModal();
+        applyMasterModeUI();
+    }
+
+    /* -------------------------------------------------------------
+       ESTADO DE DATOS EN TIEMPO REAL
+    ------------------------------------------------------------- */
     let motors = [];
     let weeklyActivities = [];
     let archivedWeeks = [];
-    let techniciansList = []; // [{ id, name }]
-    let technicians = [];     // [name]
+    let techniciansList = [];
+    let technicians = [];
     let fixedActivities = [];
     let dailyTasks = [];
     let longMaintenanceActivities = [];
@@ -1805,6 +2037,7 @@
     }
 
     async function migrateLocalDataToCloud() {
+        if (!requireMaster()) return;
         if (!confirm("¿Subir todos los registros guardados localmente en este equipo hacia la nube de Firebase?")) return;
 
         try {
@@ -1861,14 +2094,21 @@
             }
 
             dismissMigrationBanner();
-            alert("✅ ¡Datos locales subidos correctamente a la nube! Ya puedes verlos desde cualquier dispositivo.");
+            alert("✅ ¡Datos locales subidos correctamente a la nube!");
         } catch (error) {
             console.error(error);
-            alert("❌ Error al subir datos: verifica que publicaste las Reglas en Firestore (allow read, write: if true;).");
+            alert("❌ Error al subir datos: verifica las Reglas en Firestore.");
         }
     }
 
     function initRealtimeListeners() {
+        // 0. Configuración PIN Maestro
+        onSnapshot(doc(db, 'settings', 'master_config'), (snap) => {
+            if (snap.exists() && snap.data().pin) {
+                masterPin = String(snap.data().pin);
+            }
+        }, handleFirestoreError);
+
         // 1. Motores
         onSnapshot(collection(db, 'motors'), (snap) => {
             motors = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -1967,6 +2207,7 @@
     }
 
     function initApp() {
+        applyMasterModeUI();
         const curWeek = getCurrentISOWeek();
         document.getElementById('header-week-indicator').innerText = `Semana Actual: S${curWeek}`;
         document.getElementById('fijos-current-week-lbl').innerText = `Hoy: Semana S${curWeek}`;
@@ -2047,7 +2288,7 @@
     }
 
     /* -------------------------------------------------------------
-       BITÁCORA DE TURNO (FECHA AUTOMÁTICA Y AGRUPADA POR FECHAS)
+       BITÁCORA DE TURNO
     ------------------------------------------------------------- */
     function refreshBitacoraAutoDate() {
         const autoInput = document.getElementById('bitacora-fecha-auto');
@@ -2219,8 +2460,8 @@
                             </div>
                             <div style="display:flex; align-items:center; gap:4px;">
                                 ${entry.timeStr ? `<span style="font-size:11px; color:#64748b; margin-right:4px;">🕒 ${entry.timeStr}</span>` : ''}
-                                <button type="button" class="btn-secondary" style="padding:3px 6px; font-size:10px; border-radius:4px;" title="Editar reporte" onclick="openEditBitacoraModal('${entry.id}')">✏️</button>
-                                <button type="button" class="btn-danger" style="padding:3px 6px; font-size:10px; border-radius:4px;" title="Eliminar reporte" onclick="deleteBitacoraReport('${entry.id}')">🗑️</button>
+                                <button type="button" class="btn-secondary master-only" style="padding:3px 6px; font-size:10px; border-radius:4px;" title="Editar reporte" onclick="openEditBitacoraModal('${entry.id}')">✏️</button>
+                                <button type="button" class="btn-danger master-only" style="padding:3px 6px; font-size:10px; border-radius:4px;" title="Eliminar reporte" onclick="deleteBitacoraReport('${entry.id}')">🗑️</button>
                             </div>
                         </div>
                         <div style="font-size:12px; color:#475569;">
@@ -2246,6 +2487,7 @@
     }
 
     function openEditBitacoraModal(bitId) {
+        if (!requireMaster()) return;
         const entry = bitacoraReports.find(b => b.id === bitId);
         if (!entry) return;
 
@@ -2266,7 +2508,7 @@
 
     async function saveEditedBitacoraReport(event) {
         event.preventDefault();
-        if (!editingBitacoraId) return;
+        if (!requireMaster() || !editingBitacoraId) return;
 
         try {
             await updateDoc(doc(db, 'bitacora_reports', editingBitacoraId), {
@@ -2283,6 +2525,7 @@
     }
 
     async function deleteBitacoraReport(bitId) {
+        if (!requireMaster()) return;
         if (confirm("¿Eliminar este reporte de la bitácora?")) {
             await deleteDoc(doc(db, 'bitacora_reports', bitId));
         }
@@ -2405,7 +2648,7 @@
     }
 
     /* -------------------------------------------------------------
-       MANTENIMIENTO LARGO (FIN DE AÑO / PARADAS AGRUPADO POR LÍNEA)
+       MANTENIMIENTO LARGO
     ------------------------------------------------------------- */
     function normalizeLineKey(str) {
         return (str || '')
@@ -2430,11 +2673,9 @@
             groupsMap.get(key).items.push(item);
         });
 
-        const sortedGroups = Array.from(groupsMap.values()).sort((a, b) =>
+        return Array.from(groupsMap.values()).sort((a, b) =>
             a.key.localeCompare(b.key, 'es')
         );
-
-        return sortedGroups;
     }
 
     function updateLongLineasDatalist() {
@@ -2461,6 +2702,7 @@
 
     async function addLongMaintenanceActivity(event) {
         event.preventDefault();
+        if (!requireMaster()) return;
 
         const lineaRaw = document.getElementById('long-linea').value.trim();
         const maquina = document.getElementById('long-maquina').value.trim();
@@ -2545,6 +2787,7 @@
     }
 
     async function addBulkLongMaintenance() {
+        if (!requireMaster()) return;
         const textarea = document.getElementById('long-bulk-input');
         const rawText = textarea.value;
 
@@ -2649,8 +2892,10 @@
             (item.repuesto && item.repuesto.toLowerCase().includes(query))
         );
 
+        const colCount = isMasterMode ? 5 : 4;
+
         if (filtered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:15px;">No hay actividades programadas para mantenimiento largo.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align:center; color:#94a3b8; padding:15px;">No hay actividades programadas para mantenimiento largo.</td></tr>`;
             return;
         }
 
@@ -2659,7 +2904,7 @@
         grouped.forEach(group => {
             tbody.innerHTML += `
                 <tr class="line-group-header">
-                    <td colspan="5">🏭 LÍNEA: ${group.displayName} (${group.items.length} actividad${group.items.length !== 1 ? 'es' : ''})</td>
+                    <td colspan="${colCount}">🏭 LÍNEA: ${group.displayName} (${group.items.length} actividad${group.items.length !== 1 ? 'es' : ''})</td>
                 </tr>
             `;
 
@@ -2674,7 +2919,7 @@
                         <td style="font-weight:600;">${item.maquina}</td>
                         <td>${item.actividad}</td>
                         <td>${repuestoDisplay}</td>
-                        <td style="text-align:center; white-space:nowrap;">
+                        <td class="master-only" style="text-align:center; white-space:nowrap;">
                             <button class="btn-secondary" style="padding:3px 6px; font-size:11px; border-radius:4px; margin-right:3px;" title="Editar" onclick="openEditLongModal('${item.id}')">✏️</button>
                             <button class="btn-danger" style="padding:3px 6px; font-size:11px; border-radius:4px;" title="Eliminar" onclick="deleteLongMaintenanceActivity('${item.id}')">✕</button>
                         </td>
@@ -2685,6 +2930,7 @@
     }
 
     function openEditLongModal(longId) {
+        if (!requireMaster()) return;
         const item = longMaintenanceActivities.find(x => x.id === longId);
         if (!item) return;
 
@@ -2704,7 +2950,7 @@
 
     async function saveEditedLongMaintenance(event) {
         event.preventDefault();
-        if (!editingLongId) return;
+        if (!requireMaster() || !editingLongId) return;
 
         const lineaRaw = document.getElementById('edit-long-linea').value.trim();
         const maquina = document.getElementById('edit-long-maquina').value.trim();
@@ -2726,6 +2972,7 @@
     }
 
     async function deleteLongMaintenanceActivity(longId) {
+        if (!requireMaster()) return;
         if (confirm("¿Eliminar esta actividad del mantenimiento largo?")) {
             await deleteDoc(doc(db, 'long_maintenance', longId));
         }
@@ -2843,6 +3090,7 @@
     }
 
     async function archiveCurrentLongMaintenance() {
+        if (!requireMaster()) return;
         if (longMaintenanceActivities.length === 0) {
             alert("No hay actividades en mantenimiento largo para archivar.");
             return;
@@ -2892,7 +3140,7 @@
                     </div>
                     <div style="display:flex; gap:4px;">
                         <button class="btn-excel" style="padding:4px 8px; font-size:11px; border-radius:4px;" onclick="exportArchivedLongExcel('${item.id}')">📊 Excel</button>
-                        <button class="btn-danger" style="padding:4px 8px; font-size:11px; border-radius:4px;" onclick="deleteArchivedLong('${item.id}')">🗑️</button>
+                        <button class="btn-danger master-only" style="padding:4px 8px; font-size:11px; border-radius:4px;" onclick="deleteArchivedLong('${item.id}')">🗑️</button>
                     </div>
                 </div>
             `;
@@ -2907,6 +3155,7 @@
     }
 
     async function deleteArchivedLong(archId) {
+        if (!requireMaster()) return;
         if (confirm("¿Estás seguro de eliminar este mantenimiento largo archivado?")) {
             await deleteDoc(doc(db, 'long_archived', archId));
         }
@@ -2948,6 +3197,7 @@
 
     async function addDailyTask(event) {
         event.preventDefault();
+        if (!requireMaster()) return;
 
         const dueDate = document.getElementById('daily-due-date').value;
         const priority = document.getElementById('daily-priority').value;
@@ -2980,6 +3230,9 @@
         const task = dailyTasks.find(t => t.id === taskId);
         if (!task) return;
 
+        // Volver una tarea ejecutada a pendiente requiere Modo Maestro; marcar ejecutada es libre
+        if (task.completed && !requireMaster()) return;
+
         const nextCompleted = !task.completed;
         await updateDoc(doc(db, 'daily_tasks', taskId), {
             completed: nextCompleted,
@@ -2988,6 +3241,7 @@
     }
 
     async function deleteDailyTask(taskId) {
+        if (!requireMaster()) return;
         if (confirm("¿Eliminar esta actividad diaria?")) {
             await deleteDoc(doc(db, 'daily_tasks', taskId));
         }
@@ -3072,7 +3326,7 @@
                             <button type="button" class="btn-mini btn-success" onclick="toggleDailyTaskComplete('${t.id}')">
                                 ✅ Marcar Ejecutada
                             </button>
-                            <button type="button" class="btn-mini btn-danger" style="flex: 0 0 auto; padding: 6px 10px;" title="Eliminar" onclick="deleteDailyTask('${t.id}')">
+                            <button type="button" class="btn-mini btn-danger master-only" style="flex: 0 0 auto; padding: 6px 10px;" title="Eliminar" onclick="deleteDailyTask('${t.id}')">
                                 🗑️
                             </button>
                         </div>
@@ -3090,7 +3344,7 @@
                         <span style="font-size:12px; text-decoration:line-through; color:#475569; font-weight:600;">${t.actividad}</span><br>
                         <span style="font-size:11px; color:#15803d;">✅ Ejecutada el: ${t.completedDate || ''} ${t.responsable ? '• 👷 ' + t.responsable : ''}</span>
                     </div>
-                    <div style="display:flex; gap:4px;">
+                    <div class="master-only" style="display:flex; gap:4px;">
                         <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:11px; border-radius:4px;" title="Volver a pendiente" onclick="toggleDailyTaskComplete('${t.id}')">↩️</button>
                         <button type="button" class="btn-danger" style="padding:4px 8px; font-size:11px; border-radius:4px;" title="Eliminar" onclick="deleteDailyTask('${t.id}')">🗑️</button>
                     </div>
@@ -3100,7 +3354,7 @@
     }
 
     /* -------------------------------------------------------------
-       SISTEMA DE RECORDATORIOS DE MANTENIMIENTOS FIJOS PRÓXIMOS
+       RECORDATORIOS DE MANTENIMIENTOS FIJOS PRÓXIMOS
     ------------------------------------------------------------- */
     function isWeekCompleted(item, weekNum) {
         if (!item.completedWeeks) return false;
@@ -3192,7 +3446,7 @@
                     </span>
                     <div style="display:flex; align-items:center; gap:6px;">
                         <span style="font-size: 11px; color: #64748b; font-weight: 600;">${rem.item.frequencyLabel}</span>
-                        ${!compact ? `<button type="button" onclick="openEditFixedModal('${rem.item.id}')" title="Modificar actividad o tiempo" style="background:#e2e8f0; border:none; border-radius:4px; padding:2px 6px; font-size:11px; cursor:pointer;">✏️</button>` : ''}
+                        ${!compact ? `<button type="button" class="master-only" onclick="openEditFixedModal('${rem.item.id}')" title="Modificar actividad o tiempo" style="background:#e2e8f0; border:none; border-radius:4px; padding:2px 6px; font-size:11px; cursor:pointer;">✏️</button>` : ''}
                     </div>
                 </div>
                 <div style="font-size: 13px; color: var(--text);">
@@ -3202,7 +3456,7 @@
                 <div style="font-size: 11px; color: #475569;">${respLabel}</div>
                 ${!compact ? `
                 <div class="reminder-actions">
-                    <button type="button" class="btn-mini btn-bellota" onclick="openSendToWeeklyModal('${rem.item.id}', ${rem.targetWeek})">
+                    <button type="button" class="btn-mini btn-bellota master-only" onclick="openSendToWeeklyModal('${rem.item.id}', ${rem.targetWeek})">
                         📅 Pasar a Semanal
                     </button>
                     <button type="button" class="btn-mini btn-success" onclick="markFixedWeekDone('${rem.item.id}', ${rem.targetWeek})">
@@ -3227,6 +3481,7 @@
     }
 
     function openSendToWeeklyModal(fixId, targetWeek) {
+        if (!requireMaster()) return;
         const item = fixedActivities.find(f => f.id === fixId);
         if (!item) return;
 
@@ -3246,7 +3501,7 @@
     }
 
     async function confirmSendToWeekly() {
-        if (!pendingSendFixed) return;
+        if (!requireMaster() || !pendingSendFixed) return;
         const { item } = pendingSendFixed;
         const selectedDay = document.getElementById('send-weekly-day').value;
 
@@ -3265,7 +3520,7 @@
     }
 
     /* -------------------------------------------------------------
-       LÓGICA MOTORES (CON COMPRESIÓN DE FOTO PARA NUBE)
+       LÓGICA MOTORES
     ------------------------------------------------------------- */
     function generateAutoTag() {
         const lineaVal = document.getElementById('linea').value.trim();
@@ -3285,6 +3540,7 @@
     }
 
     function toggleForm() {
+        if (!requireMaster()) return;
         const form = document.getElementById('form-card');
         form.style.display = (form.style.display === 'none' || form.style.display === '') ? 'block' : 'none';
         if (form.style.display === 'block') {
@@ -3326,6 +3582,8 @@
 
     async function saveMotor(event) {
         event.preventDefault();
+        if (!requireMaster()) return;
+
         const btn = document.getElementById('btn-save-motor');
         btn.disabled = true;
         btn.innerText = "⏳ Subiendo a la nube...";
@@ -3438,7 +3696,7 @@
                             </div>
                             <span style="color:#334155;">${h.note}</span>
                         </div>
-                        <button class="btn-danger" style="padding:2px 6px; font-size:10px; width:auto; border-radius:4px; margin-left:6px;" onclick="deleteRepairEntry('${motor.id}', ${realIdx})">✕</button>
+                        <button class="btn-danger master-only" style="padding:2px 6px; font-size:10px; width:auto; border-radius:4px; margin-left:6px;" onclick="deleteRepairEntry('${motor.id}', ${realIdx})">✕</button>
                     </div>
                 `;
             }).join('')
@@ -3484,7 +3742,7 @@
                 </button>
                 
                 ${!isBaja ? `
-                    <button class="btn btn-secondary" onclick="decommissionMotor('${motor.id}')">
+                    <button class="btn btn-secondary master-only" onclick="decommissionMotor('${motor.id}')">
                         🚫 Dar de Baja Motor
                     </button>
                 ` : `
@@ -3493,7 +3751,7 @@
                     </p>
                 `}
 
-                <button class="btn btn-danger" style="margin-top:4px;" onclick="deleteMotor('${motor.id}')">
+                <button class="btn btn-danger master-only" style="margin-top:4px;" onclick="deleteMotor('${motor.id}')">
                     🗑️ Eliminar Motor (Error de Registro)
                 </button>
             </div>
@@ -3516,6 +3774,7 @@
     }
 
     async function deleteRepairEntry(motorId, index) {
+        if (!requireMaster()) return;
         const motor = motors.find(m => m.id === motorId);
         if (!motor) return;
 
@@ -3595,6 +3854,7 @@
     }
 
     async function deleteMotor(motorId) {
+        if (!requireMaster()) return;
         const motor = motors.find(m => m.id === motorId);
         if (!motor) return;
 
@@ -3625,6 +3885,7 @@
     }
 
     async function decommissionMotor(motorId) {
+        if (!requireMaster()) return;
         const motor = motors.find(m => m.id === motorId);
         if (!motor) return;
 
@@ -3637,6 +3898,7 @@
        GESTIÓN DE TÉCNICOS
     ------------------------------------------------------------- */
     async function addSingleTechnician() {
+        if (!requireMaster()) return;
         const input = document.getElementById('tech-single-input');
         const name = input.value.trim();
         if (!name) return;
@@ -3652,6 +3914,7 @@
     }
 
     async function addBulkTechnicians() {
+        if (!requireMaster()) return;
         const textarea = document.getElementById('tech-bulk-input');
         const rawText = textarea.value.trim();
         if (!rawText) {
@@ -3682,6 +3945,7 @@
     }
 
     async function deleteTechnician(techId) {
+        if (!requireMaster()) return;
         await deleteDoc(doc(db, 'technicians', techId));
     }
 
@@ -3719,7 +3983,7 @@
         techniciansList.forEach(techObj => {
             const chip = document.createElement('span');
             chip.className = 'tech-chip';
-            chip.innerHTML = `${techObj.name} <button type="button" title="Eliminar técnico" onclick="deleteTechnician('${techObj.id}')">✕</button>`;
+            chip.innerHTML = `${techObj.name} <button type="button" class="master-only" title="Eliminar técnico" onclick="deleteTechnician('${techObj.id}')">✕</button>`;
             chipsContainer.appendChild(chip);
         });
 
@@ -3731,6 +3995,7 @@
     ------------------------------------------------------------- */
     async function addPreventiveActivity(event) {
         event.preventDefault();
+        if (!requireMaster()) return;
 
         const dia = document.getElementById('prev-dia').value;
         const linea = document.getElementById('prev-linea').value.trim();
@@ -3780,7 +4045,7 @@
                     <td>${act.maquina}</td>
                     <td>${act.actividad}</td>
                     <td>${respDisplay}</td>
-                    <td style="text-align:center;">
+                    <td class="master-only" style="text-align:center;">
                         <button class="btn-danger" style="padding:3px 6px; font-size:11px;" onclick="deletePreventiveActivity('${act.id}')">✕</button>
                     </td>
                 </tr>
@@ -3789,6 +4054,7 @@
     }
 
     async function deletePreventiveActivity(actId) {
+        if (!requireMaster()) return;
         await deleteDoc(doc(db, 'weekly_activities', actId));
     }
 
@@ -3939,6 +4205,7 @@
     }
 
     async function archiveCurrentWeek() {
+        if (!requireMaster()) return;
         if (weeklyActivities.length === 0) {
             alert("No hay actividades en la semana actual para archivar.");
             return;
@@ -3987,7 +4254,7 @@
                     </div>
                     <div style="display:flex; gap:4px;">
                         <button class="btn-excel" style="padding:4px 8px; font-size:11px; border-radius:4px;" onclick="exportArchivedExcel('${w.id}')">📊 Excel</button>
-                        <button class="btn-danger" style="padding:4px 8px; font-size:11px; border-radius:4px;" onclick="deleteArchivedWeek('${w.id}')">🗑️</button>
+                        <button class="btn-danger master-only" style="padding:4px 8px; font-size:11px; border-radius:4px;" onclick="deleteArchivedWeek('${w.id}')">🗑️</button>
                     </div>
                 </div>
             `;
@@ -3995,6 +4262,7 @@
     }
 
     async function deleteArchivedWeek(weekId) {
+        if (!requireMaster()) return;
         if (confirm("¿Estás seguro de eliminar este registro semanal del historial?")) {
             await deleteDoc(doc(db, 'archived_weeks', weekId));
         }
@@ -4048,6 +4316,7 @@
 
     async function addFixedActivity(event) {
         event.preventDefault();
+        if (!requireMaster()) return;
 
         const linea = document.getElementById('fixed-linea').value.trim();
         const maquina = document.getElementById('fixed-maquina').value.trim();
@@ -4087,6 +4356,7 @@
     }
 
     function openEditFixedModal(fixId) {
+        if (!requireMaster()) return;
         const item = fixedActivities.find(f => f.id === fixId);
         if (!item) return;
 
@@ -4140,7 +4410,7 @@
 
     async function saveEditedFixedActivity(event) {
         event.preventDefault();
-        if (!editingFixedId) return;
+        if (!requireMaster() || !editingFixedId) return;
 
         const linea = document.getElementById('edit-fixed-linea').value.trim();
         const maquina = document.getElementById('edit-fixed-maquina').value.trim();
@@ -4171,6 +4441,7 @@
     }
 
     async function deleteFixedActivity(fixId) {
+        if (!requireMaster()) return;
         if (confirm("¿Eliminar esta actividad del cronograma de mantenimientos fijos?")) {
             await deleteDoc(doc(db, 'fixed_activities', fixId));
         }
@@ -4204,7 +4475,7 @@
             const isCur = (w === curWeek);
             headerHtml += `<th class="gantt-week-col ${isCur ? 'current-week-th' : ''}" title="${isCur ? 'Semana Actual' : 'Semana ' + w}">S${w}</th>`;
         }
-        headerHtml += `<th style="min-width:58px;">ACCIONES</th></tr>`;
+        headerHtml += `<th class="master-only" style="min-width:58px;">ACCIONES</th></tr>`;
         thead.innerHTML = headerHtml;
 
         const filtered = fixedActivities.filter(f =>
@@ -4214,7 +4485,8 @@
             (f.responsable && f.responsable.toLowerCase().includes(query))
         );
 
-        const totalCols = 5 + (endW - startW + 1);
+        const baseCols = isMasterMode ? 5 : 4;
+        const totalCols = baseCols + (endW - startW + 1);
 
         if (filtered.length === 0) {
             tbody.innerHTML = `<tr><td colspan="${totalCols}" style="text-align:center; color:#94a3b8; padding:18px;">No hay mantenimientos programados fijos registrados.</td></tr>`;
@@ -4254,7 +4526,7 @@
                 }
             }
 
-            bodyHtml += `<td style="text-align:center; white-space:nowrap;">
+            bodyHtml += `<td class="master-only" style="text-align:center; white-space:nowrap;">
                 <button class="btn-secondary" style="padding:3px 6px; font-size:10px; border-radius:4px; margin-right:3px;" title="Editar programación" onclick="openEditFixedModal('${item.id}')">✏️</button>
                 <button class="btn-danger" style="padding:3px 6px; font-size:10px; border-radius:4px;" title="Eliminar" onclick="deleteFixedActivity('${item.id}')">✕</button>
             </td></tr>`;
@@ -4346,8 +4618,14 @@
         }
     }
 
-    // Exponer funciones al ámbito global para los eventos HTML
+    // Exponer funciones al ámbito global
     Object.assign(window, {
+        handleMasterButtonClick,
+        submitMasterLogin,
+        closeMasterLoginModal,
+        changeMasterPin,
+        lockMasterMode,
+        closeMasterPanelModal,
         showScreen,
         goToFixedReminders,
         openPreventiveSection,
